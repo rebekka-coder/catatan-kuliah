@@ -1,0 +1,18 @@
+target/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+*.log
+
+# Environment
+.env*
+!.env.example
+
+# Vaadin frontend generated
+node_modules/
+src/main/frontend/generated/
+
+# Uploaded user files
+uploads/*
+!uploads/.gitkeep
