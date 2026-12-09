@@ -1,9 +1,11 @@
 package org.delcom.ifs25011springbootcatatankuliah.domain.port;
 
-import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiAssistMode;
-import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiPreviewResult;
+import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiRequest;
 
 public interface AiAssistantPort {
 
-    AiPreviewResult generatePreview(String courseName, String rawInput, byte[] pdfBytes, AiAssistMode mode);
+    /**
+     * Menghasilkan teks (Markdown) untuk satu permintaan belajar. Melempar DomainException berpesan ramah jika gagal.
+     */
+    String generate(AiRequest request);
 }

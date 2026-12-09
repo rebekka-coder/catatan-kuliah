@@ -96,12 +96,12 @@ public class InMemoryLectureNoteRepository implements LectureNoteRepository {
                 src.getUserId(),
                 src.getTitle(),
                 src.getCourseName(),
-                src.getMeetingNumber(),
-                src.getLectureDate(),
+                src.getSessionLabel(),
+                src.getStudyStatus(),
                 src.getContent(),
-                src.getAttachmentPath(),
-                src.getStatus(),
-                src.getAiSummary(),
+                src.getSourceType(),
+                src.getSourcePathOrUrl(),
+                src.getExtractedContent(),
                 src.getCreatedAt(),
                 src.getUpdatedAt()
         );

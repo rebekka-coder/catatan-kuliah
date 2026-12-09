@@ -1,0 +1,344 @@
+/* Catatan Kuliah - tema dashboard cerah. Dimuat lewat @StyleSheet pada App.java */
+
+html {
+    --ck-bg: #F6F7FB;
+    --ck-card: #FFFFFF;
+    --ck-indigo: #6366F1;
+    --ck-amber: #F59E0B;
+    --ck-teal: #0EA5E9;
+    --ck-coral: #F43F5E;
+    --ck-text: #1F2340;
+    --ck-muted: #6B7090;
+    --ck-border: #E6E8F2;
+    --ck-radius: 16px;
+    --ck-shadow: 0 1px 2px rgba(31, 35, 64, .05), 0 8px 24px rgba(99, 102, 241, .08);
+
+    --lumo-primary-color: #6366F1;
+    --lumo-primary-color-50pct: rgba(99, 102, 241, .5);
+    --lumo-primary-color-10pct: rgba(99, 102, 241, .1);
+    --lumo-primary-text-color: #4F46E5;
+    --lumo-body-text-color: #1F2340;
+    --lumo-secondary-text-color: #6B7090;
+    --lumo-error-color: #F43F5E;
+    --lumo-error-text-color: #E11D48;
+    --lumo-error-color-10pct: rgba(244, 63, 94, .1);
+    --lumo-error-color-50pct: rgba(244, 63, 94, .5);
+    --lumo-success-color: #0EA5A4;
+    --lumo-border-radius-m: .65rem;
+    --lumo-border-radius-l: 1rem;
+}
+
+body {
+    background: var(--ck-bg);
+    color: var(--ck-text);
+}
+
+/* ---------- layout & sidebar ---------- */
+vaadin-app-layout { background: var(--ck-bg); }
+
+vaadin-app-layout::part(drawer) {
+    background: var(--ck-card);
+    border-inline-end: 1px solid var(--ck-border);
+}
+
+vaadin-app-layout::part(navbar) {
+    background: rgba(246, 247, 251, .9);
+    backdrop-filter: blur(8px);
+    box-shadow: none;
+}
+
+.ck-sidebar {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 18px 14px;
+    gap: 14px;
+}
+
+.ck-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px;
+}
+
+.ck-brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(135deg, var(--ck-indigo), var(--ck-coral));
+    box-shadow: 0 6px 16px rgba(99, 102, 241, .35);
+}
+
+.ck-brand-name { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; }
+.ck-brand-sub { font-size: .72rem; color: var(--ck-muted); }
+
+.ck-quick {
+    width: 100%;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(135deg, var(--ck-indigo), #8B5CF6);
+    box-shadow: 0 8px 18px rgba(99, 102, 241, .35);
+    border-radius: 12px;
+}
+
+.ck-user {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--ck-bg);
+}
+
+.ck-user-name { font-weight: 700; font-size: .88rem; }
+.ck-user-role { font-size: .72rem; color: var(--ck-muted); }
+.ck-navbar-title { font-weight: 800; font-size: 1.1rem; margin: 0 8px; }
+
+/* ---------- halaman ---------- */
+.ck-page {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 24px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.ck-greeting { margin: 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; }
+.ck-subtitle { margin: 4px 0 0; color: var(--ck-muted); }
+.ck-section-title { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.ck-hint { color: var(--ck-muted); font-size: .9rem; margin: 0; }
+
+/* ---------- kartu statistik ---------- */
+.ck-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+}
+
+.ck-stat {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--ck-radius);
+    padding: 18px;
+    color: #fff;
+    box-shadow: var(--ck-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ck-stat::after {
+    content: "";
+    position: absolute;
+    right: -26px;
+    top: -26px;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .18);
+}
+
+.ck-stat--indigo { background: linear-gradient(135deg, #6366F1, #8B5CF6); }
+.ck-stat--coral  { background: linear-gradient(135deg, #F43F5E, #FB7185); }
+.ck-stat--teal   { background: linear-gradient(135deg, #0EA5E9, #22D3EE); }
+.ck-stat--amber  { background: linear-gradient(135deg, #F59E0B, #FBBF24); }
+.ck-stat-icon { opacity: .9; }
+.ck-stat-value { font-size: 2.1rem; font-weight: 800; line-height: 1.1; }
+.ck-stat-label { font-size: .86rem; opacity: .95; font-weight: 600; }
+
+/* ---------- toolbar filter ---------- */
+.ck-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    background: var(--ck-card);
+    border: 1px solid var(--ck-border);
+    border-radius: var(--ck-radius);
+    padding: 14px;
+}
+
+.ck-toolbar > * { flex: 1 1 200px; }
+
+/* ---------- kartu catatan ---------- */
+.ck-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 18px;
+}
+
+.ck-card {
+    background: var(--ck-card);
+    border: 1px solid var(--ck-border);
+    border-radius: var(--ck-radius);
+    box-shadow: var(--ck-shadow);
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.ck-note {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 4px solid var(--ck-indigo);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.ck-note:hover { transform: translateY(-2px); }
+.ck-note--pdf { border-top-color: var(--ck-amber); }
+.ck-note--image { border-top-color: var(--ck-teal); }
+.ck-note--youtube { border-top-color: var(--ck-coral); }
+
+.ck-note-title { margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.3; cursor: pointer; }
+.ck-note-title:hover { color: var(--ck-indigo); }
+.ck-note-meta { color: var(--ck-muted); font-size: .82rem; }
+.ck-note-snippet {
+    margin: 0;
+    color: #3B3F63;
+    font-size: .9rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    white-space: pre-wrap;
+}
+
+.ck-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.ck-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.ck-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
+.ck-badge--pdf     { background: #FEF3C7; color: #B45309; }
+.ck-badge--image   { background: #E0F2FE; color: #0369A1; }
+.ck-badge--youtube { background: #FFE4E6; color: #BE123C; }
+.ck-badge--none    { background: #EEF2FF; color: #4338CA; }
+.ck-badge--baru_dicatat  { background: #EEF2FF; color: #4338CA; }
+.ck-badge--perlu_diulang { background: #FFE4E6; color: #BE123C; }
+.ck-badge--siap_diuji    { background: #CCFBF1; color: #0F766E; }
+
+/* ---------- pratinjau sumber ---------- */
+.ck-thumb {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: zoom-in;
+    background: #EEF2FF;
+    height: 150px;
+}
+
+.ck-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ck-thumb--video { cursor: pointer; }
+
+.ck-play {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: rgba(31, 35, 64, .25);
+    font-size: 2rem;
+}
+
+.ck-pdf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #FFFBEB;
+    border: 1px dashed var(--ck-amber);
+    color: #92400E;
+    font-weight: 600;
+    font-size: .88rem;
+}
+
+.ck-video-frame { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 14px; background: #000; }
+.ck-detail-text { white-space: pre-wrap; line-height: 1.55; margin: 0; }
+.ck-extracted {
+    white-space: pre-wrap;
+    max-height: 260px;
+    overflow: auto;
+    background: var(--ck-bg);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: .88rem;
+    margin: 0;
+}
+
+.ck-lightbox-body {
+    overflow: auto;
+    max-height: 72vh;
+    max-width: 88vw;
+    background: #111827;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.ck-lightbox-body img { max-width: none; transition: width .15s ease; }
+
+/* ---------- asisten AI ---------- */
+.ck-ai-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@media (min-width: 1000px) { .ck-ai-layout { grid-template-columns: 380px minmax(0, 1fr); align-items: start; } }
+
+.ck-modes { display: grid; gap: 10px; }
+.ck-mode {
+    border: 2px solid var(--ck-border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    cursor: pointer;
+    background: var(--ck-card);
+    transition: border-color .15s ease, background .15s ease;
+}
+.ck-mode:hover { border-color: var(--ck-indigo); }
+.ck-mode--selected { border-color: var(--ck-indigo); background: #EEF2FF; }
+.ck-mode-title { font-weight: 800; }
+.ck-mode-desc { color: var(--ck-muted); font-size: .84rem; margin-top: 2px; }
+.ck-ai-preview { border-top: 4px solid var(--ck-amber); }
+
+.ck-empty {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--ck-muted);
+    background: var(--ck-card);
+    border: 2px dashed var(--ck-border);
+    border-radius: var(--ck-radius);
+}
+
+/* ---------- login ---------- */
+.ck-login {
+    background: radial-gradient(circle at 15% 20%, #C7D2FE 0, transparent 40%),
+                radial-gradient(circle at 85% 80%, #FECDD3 0, transparent 40%),
+                radial-gradient(circle at 80% 10%, #FDE68A 0, transparent 30%),
+                var(--ck-bg);
+}
+
+.ck-login-card {
+    background: var(--ck-card);
+    border-radius: 22px;
+    padding: 28px;
+    box-shadow: 0 20px 50px rgba(99, 102, 241, .18);
+    border: 1px solid var(--ck-border);
+}
+
+vaadin-dialog-overlay::part(overlay) { max-width: 95vw; border-radius: 18px; }
+
+@media (max-width: 600px) {
+    .ck-page { padding: 14px 12px 32px; }
+    .ck-greeting { font-size: 1.35rem; }
+}

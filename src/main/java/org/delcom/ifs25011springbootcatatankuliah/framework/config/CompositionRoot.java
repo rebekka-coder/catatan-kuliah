@@ -2,15 +2,19 @@ package org.delcom.ifs25011springbootcatatankuliah.framework.config;
 
 import tools.jackson.databind.ObjectMapper;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.ai.GeminiAiAssistantAdapter;
+import org.delcom.ifs25011springbootcatatankuliah.adapter.pdf.PdfBoxTextExtractor;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.persistence.jdbc.JdbcLectureNoteRepository;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.persistence.jdbc.JdbcUserRepository;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.security.Pbkdf2PasswordHasher;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.storage.LocalFileStorage;
+import org.delcom.ifs25011springbootcatatankuliah.adapter.youtube.YoutubeTranscriptAdapter;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.AiAssistantPort;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.FileStorage;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.LectureNoteRepository;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.PasswordHasher;
+import org.delcom.ifs25011springbootcatatankuliah.domain.port.PdfTextExtractor;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.UserRepository;
+import org.delcom.ifs25011springbootcatatankuliah.domain.port.YoutubeTranscriptPort;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AiAssistantUseCase;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AuthUseCase;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.LectureNoteUseCase;
@@ -47,6 +51,16 @@ public class CompositionRoot {
     }
 
     @Bean
+    public PdfTextExtractor pdfTextExtractor() {
+        return new PdfBoxTextExtractor();
+    }
+
+    @Bean
+    public YoutubeTranscriptPort youtubeTranscriptPort() {
+        return new YoutubeTranscriptAdapter();
+    }
+
+    @Bean
     public AiAssistantPort aiAssistantPort(
             @Value("${app.ai.api-key:}") String apiKey,
             @Value("${app.ai.model:gemini-2.5-flash}") String model,
@@ -72,14 +86,20 @@ public class CompositionRoot {
     @Bean
     public LectureNoteUseCase lectureNoteUseCase(
             LectureNoteRepository lectureNoteRepository,
-            FileStorage fileStorage
+            FileStorage fileStorage,
+            PdfTextExtractor pdfTextExtractor,
+            YoutubeTranscriptPort youtubeTranscriptPort
     ) {
-        return new LectureNoteUseCase(lectureNoteRepository, fileStorage);
+        return new LectureNoteUseCase(lectureNoteRepository, fileStorage, pdfTextExtractor, youtubeTranscriptPort);
     }
 
     @Bean
-    public AiAssistantUseCase aiAssistantUseCase(AiAssistantPort aiAssistantPort) {
-        return new AiAssistantUseCase(aiAssistantPort);
+    public AiAssistantUseCase aiAssistantUseCase(
+            AiAssistantPort aiAssistantPort,
+            LectureNoteRepository lectureNoteRepository,
+            FileStorage fileStorage
+    ) {
+        return new AiAssistantUseCase(aiAssistantPort, lectureNoteRepository, fileStorage);
     }
 
     @Bean

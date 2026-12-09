@@ -2,7 +2,8 @@ package org.delcom.ifs25011springbootcatatankuliah.adapter.persistence.jdbc;
 
 import org.delcom.ifs25011springbootcatatankuliah.domain.model.AdminNoteView;
 import org.delcom.ifs25011springbootcatatankuliah.domain.model.LectureNote;
-import org.delcom.ifs25011springbootcatatankuliah.domain.model.NoteStatus;
+import org.delcom.ifs25011springbootcatatankuliah.domain.model.SourceType;
+import org.delcom.ifs25011springbootcatatankuliah.domain.model.StudyStatus;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.LectureNoteRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -27,12 +28,12 @@ public class JdbcLectureNoteRepository implements LectureNoteRepository {
                 rs.getLong("user_id"),
                 rs.getString("title"),
                 rs.getString("course_name"),
-                rs.getInt("meeting_number"),
-                rs.getString("lecture_date"),
+                rs.getString("session_label"),
+                StudyStatus.fromString(rs.getString("study_status")),
                 rs.getString("content"),
-                rs.getString("attachment_path"),
-                NoteStatus.fromString(rs.getString("status")),
-                rs.getString("ai_summary"),
+                SourceType.fromString(rs.getString("source_type")),
+                rs.getString("source_path_or_url"),
+                rs.getString("extracted_content"),
                 createdTs != null ? createdTs.toInstant() : Instant.now(),
                 updatedTs != null ? updatedTs.toInstant() : Instant.now()
         );
@@ -63,10 +64,10 @@ public class JdbcLectureNoteRepository implements LectureNoteRepository {
 
     @Override
     public List<AdminNoteView> findAllWithAuthorOrderByCreatedAtDesc() {
-        String sql = "SELECT n.*, u.full_name AS author_name, u.username AS author_username, u.email AS author_email " +
-                "FROM lecture_notes n " +
-                "JOIN users u ON u.id = n.user_id " +
-                "ORDER BY n.created_at DESC, n.id DESC";
+        String sql = "SELECT n.*, u.full_name AS author_name, u.username AS author_username, u.email AS author_email "
+                + "FROM lecture_notes n "
+                + "JOIN users u ON u.id = n.user_id "
+                + "ORDER BY n.created_at DESC, n.id DESC";
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
             LectureNote note = NOTE_ROW_MAPPER.mapRow(rs, rowNum);
             return new AdminNoteView(
@@ -87,19 +88,20 @@ public class JdbcLectureNoteRepository implements LectureNoteRepository {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO lecture_notes (user_id, title, course_name, meeting_number, lecture_date, content, attachment_path, status, ai_summary, created_at, updated_at) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO lecture_notes (user_id, title, course_name, session_label, study_status, content, "
+                            + "source_type, source_path_or_url, extracted_content, created_at, updated_at) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     new String[]{"id"}
             );
             ps.setLong(1, note.getUserId());
             ps.setString(2, note.getTitle());
             ps.setString(3, note.getCourseName());
-            ps.setInt(4, note.getMeetingNumber());
-            ps.setString(5, note.getLectureDate());
+            ps.setString(4, note.getSessionLabel());
+            ps.setString(5, note.getStudyStatus().name());
             ps.setString(6, note.getContent());
-            ps.setString(7, note.getAttachmentPath());
-            ps.setString(8, note.getStatus().name());
-            ps.setString(9, note.getAiSummary());
+            ps.setString(7, note.getSourceType().name());
+            ps.setString(8, note.getSourcePathOrUrl());
+            ps.setString(9, note.getExtractedContent());
             ps.setTimestamp(10, Timestamp.from(createdAt));
             ps.setTimestamp(11, Timestamp.from(updatedAt));
             return ps;
@@ -117,16 +119,17 @@ public class JdbcLectureNoteRepository implements LectureNoteRepository {
     public LectureNote update(LectureNote note) {
         Instant updatedAt = note.getUpdatedAt() != null ? note.getUpdatedAt() : Instant.now();
         jdbcTemplate.update(
-                "UPDATE lecture_notes SET title = ?, course_name = ?, meeting_number = ?, lecture_date = ?, content = ?, attachment_path = ?, status = ?, ai_summary = ?, updated_at = ? " +
-                        "WHERE id = ? AND user_id = ?",
+                "UPDATE lecture_notes SET title = ?, course_name = ?, session_label = ?, study_status = ?, content = ?, "
+                        + "source_type = ?, source_path_or_url = ?, extracted_content = ?, updated_at = ? "
+                        + "WHERE id = ? AND user_id = ?",
                 note.getTitle(),
                 note.getCourseName(),
-                note.getMeetingNumber(),
-                note.getLectureDate(),
+                note.getSessionLabel(),
+                note.getStudyStatus().name(),
                 note.getContent(),
-                note.getAttachmentPath(),
-                note.getStatus().name(),
-                note.getAiSummary(),
+                note.getSourceType().name(),
+                note.getSourcePathOrUrl(),
+                note.getExtractedContent(),
                 Timestamp.from(updatedAt),
                 note.getId(),
                 note.getUserId()

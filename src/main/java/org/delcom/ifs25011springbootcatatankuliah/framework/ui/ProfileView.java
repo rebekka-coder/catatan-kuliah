@@ -45,9 +45,10 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
     public ProfileView(ProfileUseCase profileUseCase) {
         this.profileUseCase = profileUseCase;
 
+        addClassName("ck-page");
         setPadding(true);
         setSpacing(true);
-        setMaxWidth("640px");
+        setMaxWidth("680px");
 
         H2 heading = new H2("Profil Pengguna");
         avatarPreview.setWidth("72px");

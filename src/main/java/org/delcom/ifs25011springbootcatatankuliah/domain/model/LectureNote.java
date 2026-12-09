@@ -2,6 +2,7 @@ package org.delcom.ifs25011springbootcatatankuliah.domain.model;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 
 public class LectureNote {
 
@@ -9,18 +10,19 @@ public class LectureNote {
     private Long userId;
     private String title;
     private String courseName;
-    private int meetingNumber;
-    private String lectureDate;
+    private String sessionLabel;
+    private StudyStatus studyStatus;
     private String content;
-    private String attachmentPath;
-    private NoteStatus status;
-    private String aiSummary;
+    private SourceType sourceType;
+    private String sourcePathOrUrl;
+    private String extractedContent;
     private Instant createdAt;
     private Instant updatedAt;
 
     public LectureNote() {
-        this.meetingNumber = 1;
-        this.status = NoteStatus.DRAFT;
+        this.studyStatus = StudyStatus.BARU_DICATAT;
+        this.sourceType = SourceType.NONE;
+        this.content = "";
     }
 
     public LectureNote(
@@ -28,12 +30,12 @@ public class LectureNote {
             Long userId,
             String title,
             String courseName,
-            int meetingNumber,
-            String lectureDate,
+            String sessionLabel,
+            StudyStatus studyStatus,
             String content,
-            String attachmentPath,
-            NoteStatus status,
-            String aiSummary,
+            SourceType sourceType,
+            String sourcePathOrUrl,
+            String extractedContent,
             Instant createdAt,
             Instant updatedAt
     ) {
@@ -41,12 +43,12 @@ public class LectureNote {
         this.userId = userId;
         this.title = title;
         this.courseName = courseName;
-        this.meetingNumber = meetingNumber > 0 ? meetingNumber : 1;
-        this.lectureDate = lectureDate;
-        this.content = content;
-        this.attachmentPath = attachmentPath;
-        this.status = status != null ? status : NoteStatus.DRAFT;
-        this.aiSummary = aiSummary;
+        this.sessionLabel = sessionLabel;
+        this.studyStatus = studyStatus != null ? studyStatus : StudyStatus.BARU_DICATAT;
+        this.content = content != null ? content : "";
+        this.sourceType = sourceType != null ? sourceType : SourceType.NONE;
+        this.sourcePathOrUrl = sourcePathOrUrl;
+        this.extractedContent = extractedContent;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -83,20 +85,20 @@ public class LectureNote {
         this.courseName = courseName;
     }
 
-    public int getMeetingNumber() {
-        return meetingNumber;
+    public String getSessionLabel() {
+        return sessionLabel;
     }
 
-    public void setMeetingNumber(int meetingNumber) {
-        this.meetingNumber = meetingNumber > 0 ? meetingNumber : 1;
+    public void setSessionLabel(String sessionLabel) {
+        this.sessionLabel = sessionLabel;
     }
 
-    public String getLectureDate() {
-        return lectureDate;
+    public StudyStatus getStudyStatus() {
+        return studyStatus;
     }
 
-    public void setLectureDate(String lectureDate) {
-        this.lectureDate = lectureDate;
+    public void setStudyStatus(StudyStatus studyStatus) {
+        this.studyStatus = studyStatus != null ? studyStatus : StudyStatus.BARU_DICATAT;
     }
 
     public String getContent() {
@@ -104,31 +106,31 @@ public class LectureNote {
     }
 
     public void setContent(String content) {
-        this.content = content;
+        this.content = content != null ? content : "";
     }
 
-    public String getAttachmentPath() {
-        return attachmentPath;
+    public SourceType getSourceType() {
+        return sourceType;
     }
 
-    public void setAttachmentPath(String attachmentPath) {
-        this.attachmentPath = attachmentPath;
+    public void setSourceType(SourceType sourceType) {
+        this.sourceType = sourceType != null ? sourceType : SourceType.NONE;
     }
 
-    public NoteStatus getStatus() {
-        return status;
+    public String getSourcePathOrUrl() {
+        return sourcePathOrUrl;
     }
 
-    public void setStatus(NoteStatus status) {
-        this.status = status != null ? status : NoteStatus.DRAFT;
+    public void setSourcePathOrUrl(String sourcePathOrUrl) {
+        this.sourcePathOrUrl = sourcePathOrUrl;
     }
 
-    public String getAiSummary() {
-        return aiSummary;
+    public String getExtractedContent() {
+        return extractedContent;
     }
 
-    public void setAiSummary(String aiSummary) {
-        this.aiSummary = aiSummary;
+    public void setExtractedContent(String extractedContent) {
+        this.extractedContent = extractedContent;
     }
 
     public Instant getCreatedAt() {
@@ -147,15 +149,35 @@ public class LectureNote {
         this.updatedAt = updatedAt;
     }
 
-    public boolean hasImageAttachment() {
-        if (attachmentPath == null) return false;
-        String lower = attachmentPath.toLowerCase();
-        return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")
-                || lower.endsWith(".webp") || lower.endsWith(".gif");
+    public boolean isPdf() {
+        return sourceType == SourceType.PDF;
     }
 
-    public boolean hasPdfAttachment() {
-        return attachmentPath != null && attachmentPath.toLowerCase().endsWith(".pdf");
+    public boolean isImage() {
+        return sourceType == SourceType.IMAGE;
+    }
+
+    public boolean isYoutube() {
+        return sourceType == SourceType.YOUTUBE;
+    }
+
+    public boolean hasExtractedContent() {
+        return extractedContent != null && !extractedContent.isBlank();
+    }
+
+    public Optional<String> youtubeVideoId() {
+        return isYoutube() ? YoutubeLinks.extractVideoId(sourcePathOrUrl) : Optional.empty();
+    }
+
+    /**
+     * Label badge jenis sumber: Teks, PDF, JPG, PNG, atau YouTube.
+     */
+    public String sourceBadgeLabel() {
+        if (sourceType == SourceType.IMAGE && sourcePathOrUrl != null
+                && sourcePathOrUrl.toLowerCase().endsWith(".png")) {
+            return "PNG";
+        }
+        return sourceType.getLabel();
     }
 
     @Override

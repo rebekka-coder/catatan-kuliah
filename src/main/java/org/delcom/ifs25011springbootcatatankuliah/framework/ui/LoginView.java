@@ -31,21 +31,18 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         this.authUseCase = authUseCase;
 
         setSizeFull();
+        addClassName("ck-login");
         setAlignItems(Alignment.CENTER);
         setJustifyContentMode(JustifyContentMode.CENTER);
 
         VerticalLayout card = new VerticalLayout();
         card.setWidth("420px");
-        card.getStyle()
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("border-radius", "12px")
-                .set("padding", "24px")
-                .set("background", "var(--lumo-base-color)")
-                .set("box-shadow", "var(--lumo-box-shadow-m)");
+        card.setMaxWidth("94vw");
+        card.addClassName("ck-login-card");
 
         H1 title = new H1("Catatan Kuliah");
         title.getStyle().set("margin", "0").set("font-size", "1.6rem");
-        Paragraph subtitle = new Paragraph("Kelola catatan kuliah, lampiran materi, dan ringkasan AI.");
+        Paragraph subtitle = new Paragraph("Tangkap materi dari PDF, gambar, dan video YouTube, lalu pahami bersama asisten AI.");
         subtitle.getStyle().set("margin-top", "4px").set("color", "var(--lumo-secondary-text-color)");
 
         Tab loginTab = new Tab("Masuk");
@@ -77,7 +74,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
             try {
                 AuthSession session = authUseCase.login(identifier.getValue(), password.getValue());
                 VaadinSessionContext.setCurrentSession(session);
-                UI.getCurrent().navigate(NotesView.class);
+                UI.getCurrent().navigate(DashboardView.class);
             } catch (DomainException ex) {
                 showError(ex.getMessage());
             }
@@ -121,7 +118,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
         if (VaadinSessionContext.getCurrentSession() != null) {
-            event.forwardTo(NotesView.class);
+            event.forwardTo(DashboardView.class);
         }
     }
 

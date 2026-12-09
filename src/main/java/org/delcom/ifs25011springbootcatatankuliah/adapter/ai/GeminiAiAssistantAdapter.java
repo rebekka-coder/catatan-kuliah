@@ -3,8 +3,7 @@ package org.delcom.ifs25011springbootcatatankuliah.adapter.ai;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.delcom.ifs25011springbootcatatankuliah.domain.exception.DomainException;
-import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiAssistMode;
-import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiPreviewResult;
+import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiRequest;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.AiAssistantPort;
 
 import java.io.IOException;
@@ -37,116 +36,71 @@ public class GeminiAiAssistantAdapter implements AiAssistantPort {
     }
 
     @Override
-    public AiPreviewResult generatePreview(String courseName, String rawInput, byte[] pdfBytes, AiAssistMode mode) {
+    public String generate(AiRequest request) {
         if (apiKey.isEmpty() || "MY_GEMINI_API_KEY".equals(apiKey)) {
-            throw new DomainException("GEMINI_API_KEY belum dikonfigurasi pada file .env.");
-        }
-
-        String modePrompt = buildModePrompt(mode);
-
-        StringBuilder instructions = new StringBuilder();
-        instructions.append("Mata Kuliah: ").append(courseName).append("\n\n");
-        instructions.append("Tugas: ").append(modePrompt);
-        if (pdfBytes != null && pdfBytes.length > 0) {
-            instructions.append("\n\nAnalisis dokumen PDF materi kuliah terlampir secara menyeluruh dan ekstrak inti materinya.");
-        }
-        if (rawInput != null && !rawInput.isBlank()) {
-            instructions.append("\n\nCatatan / Instruksi Tambahan:\n").append(rawInput.trim());
+            throw new DomainException(
+                    "Asisten AI belum aktif: isi GEMINI_API_KEY pada file .env lalu jalankan ulang aplikasi.");
         }
 
         List<Map<String, Object>> parts = new ArrayList<>();
-        if (pdfBytes != null && pdfBytes.length > 0) {
+        if (request.hasImage()) {
             parts.add(Map.of(
                     "inlineData", Map.of(
-                            "mimeType", "application/pdf",
-                            "data", Base64.getEncoder().encodeToString(pdfBytes)
+                            "mimeType", request.imageMimeType() != null ? request.imageMimeType() : "image/jpeg",
+                            "data", Base64.getEncoder().encodeToString(request.imageBytes())
                     )
             ));
         }
-        parts.add(Map.of("text", instructions.toString()));
-
-        Map<String, Object> schema = new LinkedHashMap<>();
-        schema.put("type", "OBJECT");
-        schema.put("properties", Map.of(
-                "suggestedTitle", Map.of("type", "STRING"),
-                "structuredContent", Map.of("type", "STRING"),
-                "summary", Map.of("type", "STRING"),
-                "flashcards", Map.of("type", "STRING")
-        ));
-        schema.put("required", List.of("suggestedTitle", "structuredContent", "summary", "flashcards"));
+        parts.add(Map.of("text", GeminiPromptBuilder.buildUserPrompt(request)));
 
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("systemInstruction", Map.of(
-                "parts", List.of(Map.of(
-                        "text",
-                        "Kamu adalah asisten akademik mahasiswa Indonesia untuk menyusun dan meringkas catatan kuliah. Jawab dalam bahasa Indonesia yang rapi, akurat, dan mudah dipelajari."
-                ))
-        ));
-        body.put("contents", List.of(Map.of("parts", parts)));
-        body.put("generationConfig", Map.of(
-                "responseMimeType", "application/json",
-                "responseSchema", schema
-        ));
+        body.put("systemInstruction", Map.of("parts", List.of(Map.of("text", GeminiPromptBuilder.systemInstruction()))));
+        body.put("contents", List.of(Map.of("role", "user", "parts", parts)));
+        body.put("generationConfig", Map.of("temperature", 0.4, "maxOutputTokens", 8192));
 
         try {
             String requestJson = objectMapper.writeValueAsString(body);
-            String endpoint = "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + model + ":generateContent?key=" + apiKey;
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(45))
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"))
+                    .timeout(Duration.ofSeconds(90))
                     .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", apiKey)
                     .POST(HttpRequest.BodyPublishers.ofString(requestJson))
                     .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                throw new DomainException("Gagal memanggil Gemini API (HTTP " + response.statusCode() + ").");
+                throw GeminiErrorMapper.fromHttp(response.statusCode(), response.body());
             }
-
-            JsonNode root = objectMapper.readTree(response.body());
-            JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
-            String rawText = textNode.asText("").trim();
-            if (rawText.isEmpty()) {
-                throw new DomainException("AI tidak mengembalikan respons. Silakan coba lagi.");
-            }
-
-            JsonNode parsed = objectMapper.readTree(rawText);
-            String suggestedTitle = parsed.path("suggestedTitle").asText("Catatan " + courseName).trim();
-            String structuredContent = parsed.path("structuredContent").asText(
-                    rawInput != null && !rawInput.isBlank() ? rawInput.trim() : "Ringkasan materi PDF."
-            ).trim();
-            String summary = parsed.path("summary").asText("").trim();
-            String flashcards = parsed.path("flashcards").asText("").trim();
-
-            return new AiPreviewResult(suggestedTitle, structuredContent, summary, flashcards);
+            return extractText(objectMapper.readTree(response.body()));
         } catch (DomainException e) {
             throw e;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new DomainException("Permintaan ke Gemini AI dibatalkan.", e);
         } catch (HttpTimeoutException e) {
-            throw new DomainException("Permintaan ke Gemini AI melebihi batas waktu (timeout). Silakan coba lagi.", e);
+            throw new DomainException("Gemini AI terlalu lama merespons (timeout). Silakan coba lagi.", e);
         } catch (IOException e) {
-            throw new DomainException("Terjadi kesalahan jaringan saat menghubungi Gemini AI: " + e.getMessage(), e);
+            throw new DomainException("Tidak dapat terhubung ke Gemini AI. Periksa koneksi internet Anda.", e);
+        } catch (RuntimeException e) {
+            throw new DomainException("Respons Gemini AI tidak dapat dibaca. Silakan coba lagi.", e);
         }
     }
 
-    private String buildModePrompt(AiAssistMode mode) {
-        AiAssistMode effective = mode != null ? mode : AiAssistMode.SUMMARY_KEY_POINTS;
-        return switch (effective) {
-            case SUMMARY_KEY_POINTS ->
-                    "Ringkas topik atau teks materi menjadi poin-poin inti yang padat dan terstruktur "
-                            + "(konsep utama, definisi istilah penting), serta sertakan 3 sampai 5 soal latihan/flashcard singkat.";
-            case EVERYDAY_ANALOGY ->
-                    "Ubah konsep materi kuliah yang rumit atau kaku menjadi penjelasan sederhana menggunakan analogi "
-                            + "kehidupan kampus/sehari-hari yang mudah dibayangkan mahasiswa. Di bagian akhir atau flashcards, "
-                            + "sertakan contoh kesalahan umum yang sering dilakukan mahasiswa saat ujian atau praktikum beserta cara menghindarinya.";
-            case GAP_DETECTOR ->
-                    "Analisis topik atau isi catatan kuliah yang diberikan secara kritis (Gap Detector), lalu identifikasi "
-                            + "konsep penting, definisi, aturan, contoh kasus, atau detail yang belum tercatat namun biasanya muncul "
-                            + "dalam materi kuliah atau ujian. Susun hasilnya dalam format bagian yang sudah ada vs bagian yang perlu dilengkapi.";
-        };
+    private String extractText(JsonNode root) {
+        String blockReason = root.path("promptFeedback").path("blockReason").asText("");
+        if (!blockReason.isEmpty()) {
+            throw new DomainException("Materi ditolak oleh filter keamanan AI. Coba materi lain atau ubah isinya.");
+        }
+        JsonNode parts = root.path("candidates").path(0).path("content").path("parts");
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < parts.size(); i++) {
+            text.append(parts.path(i).path("text").asText(""));
+        }
+        String result = text.toString().trim();
+        if (result.isEmpty()) {
+            throw new DomainException("AI tidak mengembalikan jawaban. Silakan coba lagi.");
+        }
+        return result;
     }
 }
