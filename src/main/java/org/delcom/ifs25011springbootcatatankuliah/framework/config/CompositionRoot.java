@@ -1,7 +1,7 @@
 package org.delcom.ifs25011springbootcatatankuliah.framework.config;
 
 import tools.jackson.databind.ObjectMapper;
-import org.delcom.ifs25011springbootcatatankuliah.adapter.ai.GeminiAiAssistantAdapter;
+import org.delcom.ifs25011springbootcatatankuliah.adapter.ai.OpenAiAssistantAdapter;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.pdf.PdfBoxTextExtractor;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.persistence.jdbc.JdbcLectureNoteRepository;
 import org.delcom.ifs25011springbootcatatankuliah.adapter.persistence.jdbc.JdbcUserRepository;
@@ -62,11 +62,12 @@ public class CompositionRoot {
 
     @Bean
     public AiAssistantPort aiAssistantPort(
+            @Value("${app.ai.endpoint:https://api.openai.com/v1}") String endpoint,
             @Value("${app.ai.api-key:}") String apiKey,
-            @Value("${app.ai.model:gemini-2.5-flash}") String model,
+            @Value("${app.ai.model:gpt-4o-mini}") String model,
             ObjectMapper objectMapper
     ) {
-        return new GeminiAiAssistantAdapter(apiKey, model, objectMapper);
+        return new OpenAiAssistantAdapter(endpoint, apiKey, model, objectMapper);
     }
 
     @Bean

@@ -4,14 +4,11 @@ import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiAssistMode;
 import org.delcom.ifs25011springbootcatatankuliah.domain.model.AiRequest;
 import org.delcom.ifs25011springbootcatatankuliah.domain.model.SourceType;
 
-/**
- * Menyusun prompt untuk Gemini. Dipisah dari adapter HTTP agar mudah diuji tanpa jaringan.
- */
-final class GeminiPromptBuilder {
+final class AiPromptBuilder {
 
     static final int MAX_SOURCE_CHARS = 60_000;
 
-    private GeminiPromptBuilder() {
+    private AiPromptBuilder() {
     }
 
     static String systemInstruction() {

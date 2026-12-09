@@ -12,6 +12,8 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.jdbc.core.PreparedStatementCreator;
 import org.springframework.jdbc.support.rowset.SqlRowSet;
 
 import java.time.Instant;
@@ -20,6 +22,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class JdbcRepositoriesH2Test {
 
@@ -94,6 +98,104 @@ class JdbcRepositoriesH2Test {
         assertTrue(noteRepository.deleteByIdAndUserId(pdf.getId(), savedUser.getId()));
         assertFalse(noteRepository.deleteByIdAndUserId(video.getId(), savedUser.getId() + 999));
         assertEquals(1, noteRepository.findByUserIdOrderByCreatedAtDesc(savedUser.getId()).size());
+    }
+
+    @Test
+    void repositoriesCoverAllLookupsTimestampDefaultsAndCountBranches() {
+        runSchema();
+        JdbcUserRepository userRepository = new JdbcUserRepository(jdbcTemplate);
+        JdbcLectureNoteRepository noteRepository = new JdbcLectureNoteRepository(jdbcTemplate);
+
+        assertTrue(userRepository.findById(999L).isEmpty());
+        assertTrue(userRepository.findByUsername("missing").isEmpty());
+        assertTrue(userRepository.findByEmail("missing@example.test").isEmpty());
+        assertTrue(userRepository.findByUsernameOrEmail("missing").isEmpty());
+        assertTrue(userRepository.findAllOrderByCreatedAtDesc().isEmpty());
+        assertFalse(userRepository.existsByUsername("missing"));
+        assertFalse(userRepository.existsByEmail("missing@example.test"));
+        assertEquals(0, userRepository.count());
+
+        User user = userRepository.save(new User(null, "all-lookups", "all-lookups",
+                "all-lookups@example.test", "All Lookups", "hash", Role.USER, null, null, null));
+        assertNotNull(user.getCreatedAt());
+        assertNotNull(user.getUpdatedAt());
+        assertEquals(user.getId(), userRepository.findById(user.getId()).orElseThrow().getId());
+        assertEquals(user.getId(), userRepository.findByUsername("ALL-LOOKUPS").orElseThrow().getId());
+        assertEquals(user.getId(), userRepository.findByEmail("ALL-LOOKUPS@example.test").orElseThrow().getId());
+        assertEquals(user.getId(), userRepository.findByUsernameOrEmail("all-lookups@example.test").orElseThrow().getId());
+        assertEquals(1, userRepository.findAllOrderByCreatedAtDesc().size());
+        assertTrue(userRepository.existsByUsername("all-lookups"));
+        assertTrue(userRepository.existsByEmail("all-lookups@example.test"));
+        assertEquals(1, userRepository.count());
+
+        user.setUpdatedAt(null);
+        assertNotNull(userRepository.update(user).getUpdatedAt());
+        user.setUpdatedAt(Instant.now());
+        assertNotNull(userRepository.update(user).getUpdatedAt());
+
+        LectureNote note = noteRepository.save(new LectureNote(null, user.getId(), "Null timestamps",
+                "PBO", null, StudyStatus.BARU_DICATAT, "body", SourceType.NONE,
+                null, null, null, null));
+        assertNotNull(note.getCreatedAt());
+        assertNotNull(note.getUpdatedAt());
+        assertEquals(note.getId(), noteRepository.findById(note.getId()).orElseThrow().getId());
+        assertEquals(1, noteRepository.findByUserIdOrderByCreatedAtDesc(user.getId()).size());
+        assertEquals("All Lookups",
+                noteRepository.findAllWithAuthorOrderByCreatedAtDesc().get(0).authorName());
+        note.setUpdatedAt(null);
+        assertNotNull(noteRepository.update(note).getUpdatedAt());
+        assertTrue(noteRepository.deleteByIdAndUserId(note.getId(), user.getId()));
+        assertFalse(noteRepository.deleteByIdAndUserId(note.getId(), user.getId()));
+        assertTrue(noteRepository.findById(note.getId()).isEmpty());
+    }
+
+    @Test
+    void jdbcRowMappersFallbackWhenTimestampsAreNull() {
+        runSchema();
+        jdbcTemplate.execute("ALTER TABLE users ALTER COLUMN created_at DROP NOT NULL");
+        jdbcTemplate.execute("ALTER TABLE users ALTER COLUMN updated_at DROP NOT NULL");
+        jdbcTemplate.execute("ALTER TABLE lecture_notes ALTER COLUMN created_at DROP NOT NULL");
+        jdbcTemplate.execute("ALTER TABLE lecture_notes ALTER COLUMN updated_at DROP NOT NULL");
+        jdbcTemplate.update("INSERT INTO users (uid, username, email, full_name, password_hash, role, created_at, updated_at) "
+                + "VALUES ('null-times', 'null-times', 'null-times@example.test', 'Null Times', 'hash', 'USER', NULL, NULL)");
+        Long userId = jdbcTemplate.queryForObject("SELECT id FROM users WHERE username = 'null-times'", Long.class);
+        jdbcTemplate.update("INSERT INTO lecture_notes (user_id, title, course_name, study_status, content, source_type, "
+                        + "created_at, updated_at) VALUES (?, 'Null timestamps', 'PBO', 'BARU_DICATAT', 'body', 'NONE', NULL, NULL)",
+                userId);
+
+        User user = new JdbcUserRepository(jdbcTemplate).findById(userId).orElseThrow();
+        LectureNote note = new JdbcLectureNoteRepository(jdbcTemplate)
+                .findByUserIdOrderByCreatedAtDesc(userId).get(0);
+        assertNotNull(user.getCreatedAt());
+        assertNotNull(user.getUpdatedAt());
+        assertNotNull(note.getCreatedAt());
+        assertNotNull(note.getUpdatedAt());
+    }
+
+    @Test
+    void repositoriesHandleNullCountsAndMissingGeneratedKeys() {
+        JdbcTemplate template = mock(JdbcTemplate.class);
+        when(template.queryForObject(anyString(), eq(Integer.class), any())).thenReturn(null);
+        when(template.queryForObject(anyString(), eq(Long.class))).thenReturn(null);
+        doAnswer(invocation -> 0).when(template)
+                .update(any(PreparedStatementCreator.class), any(KeyHolder.class));
+
+        JdbcUserRepository users = new JdbcUserRepository(template);
+        assertFalse(users.existsByUsername("missing"));
+        assertFalse(users.existsByEmail("missing@example.test"));
+        assertEquals(0, users.count());
+        User user = users.save(new User(null, "uid", "user", "user@example.test",
+                "User", "hash", Role.USER, null, null, null));
+        assertNull(user.getId());
+        assertNotNull(user.getCreatedAt());
+        assertNotNull(user.getUpdatedAt());
+
+        JdbcLectureNoteRepository notes = new JdbcLectureNoteRepository(template);
+        LectureNote note = notes.save(new LectureNote(null, 1L, "Title", "PBO", null,
+                StudyStatus.BARU_DICATAT, "body", SourceType.NONE, null, null, null, null));
+        assertNull(note.getId());
+        assertNotNull(note.getCreatedAt());
+        assertNotNull(note.getUpdatedAt());
     }
 
     @Test

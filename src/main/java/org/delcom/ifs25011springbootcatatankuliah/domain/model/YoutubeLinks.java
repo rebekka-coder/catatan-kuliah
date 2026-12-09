@@ -45,7 +45,7 @@ public final class YoutubeLinks {
             candidate = firstSegment(uri.getPath());
         } else if (host.equals("youtube.com") || host.equals("music.youtube.com")
                 || host.equals("youtube-nocookie.com")) {
-            String path = uri.getPath() == null ? "" : uri.getPath();
+            String path = uri.getPath();
             if (path.equals("/watch")) {
                 candidate = queryValue(uri.getRawQuery(), "v");
             } else {
@@ -78,9 +78,6 @@ public final class YoutubeLinks {
     }
 
     private static String firstSegment(String path) {
-        if (path == null) {
-            return null;
-        }
         String[] parts = path.split("/");
         return parts.length >= 2 ? parts[1] : null;
     }

@@ -5,6 +5,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -58,10 +59,10 @@ public class DashboardView extends Div implements BeforeEnterObserver, Refreshab
         add(new Div(greeting, subtitle));
 
         Div statGrid = new Div(
-                statCard("indigo", VaadinIcon.NOTEBOOK, stats.totalNotes(), "Total Catatan"),
-                statCard("coral", VaadinIcon.REFRESH, stats.needReview(), "Fokus Perlu Diulang"),
-                statCard("teal", VaadinIcon.ACADEMY_CAP, stats.courseCount(), "Jumlah Mata Kuliah"),
-                statCard("amber", VaadinIcon.FILE_TEXT_O, stats.pdfOrVideoCount(), "Materi PDF/Video"));
+                statCard("pink", VaadinIcon.NOTEBOOK, stats.totalNotes(), "Total Catatan"),
+                statCard("peach", VaadinIcon.REFRESH, stats.needReview(), "Fokus Perlu Diulang"),
+                statCard("lavender", VaadinIcon.ACADEMY_CAP, stats.courseCount(), "Jumlah Mata Kuliah"),
+                statCard("yellow", VaadinIcon.FILE_TEXT_O, stats.pdfOrVideoCount(), "Materi PDF/Video"));
         statGrid.addClassName("ck-stats");
         add(statGrid);
 
@@ -70,7 +71,9 @@ public class DashboardView extends Div implements BeforeEnterObserver, Refreshab
             Button start = new Button("+ Tangkap Catatan Pertama",
                     e -> NoteFormDialog.open(noteUseCase, null, this::refresh));
             start.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            Div empty = new Div(text, start);
+            Image mascot = new Image("ngenotes-logo.png", "NgeNotes");
+            mascot.addClassName("ck-empty-logo");
+            Div empty = new Div(mascot, text, start);
             empty.addClassName("ck-empty");
             add(empty);
             return;

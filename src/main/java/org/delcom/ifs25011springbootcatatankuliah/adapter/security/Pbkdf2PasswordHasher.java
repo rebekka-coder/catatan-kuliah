@@ -34,7 +34,7 @@ public class Pbkdf2PasswordHasher implements PasswordHasher {
             return false;
         }
         String[] parts = storedHash.split(":", 2);
-        if (parts.length != 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
+        if (parts[0].isEmpty() || parts[1].isEmpty()) {
             return false;
         }
         try {
@@ -51,10 +51,14 @@ public class Pbkdf2PasswordHasher implements PasswordHasher {
     private byte[] pbkdf2(char[] password, byte[] salt) {
         try {
             PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATIONS, KEY_LENGTH_BITS);
-            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            SecretKeyFactory factory = createKeyFactory();
             return factory.generateSecret(spec).getEncoded();
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException("Gagal melakukan hashing password.", e);
         }
+    }
+
+    SecretKeyFactory createKeyFactory() throws GeneralSecurityException {
+        return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
     }
 }

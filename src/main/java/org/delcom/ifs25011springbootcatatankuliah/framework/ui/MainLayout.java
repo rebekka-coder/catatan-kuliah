@@ -8,6 +8,7 @@ import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.sidenav.SideNav;
@@ -41,14 +42,9 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         Div sidebar = new Div();
         sidebar.addClassName("ck-sidebar");
 
-        Div logo = new Div(VaadinIcon.BOOK.create());
-        logo.addClassName("ck-brand-logo");
-        Span name = new Span("Catatan Kuliah");
-        name.addClassName("ck-brand-name");
-        Span sub = new Span("Belajar lebih terarah");
-        sub.addClassName("ck-brand-sub");
-        Div brandText = new Div(name, new Div(sub));
-        Div brand = new Div(logo, brandText);
+        Image logo = new Image("ngenotes-logo.png", "NgeNotes");
+        logo.addClassName("ck-brand-img");
+        Div brand = new Div(logo);
         brand.addClassName("ck-brand");
         sidebar.add(brand);
 

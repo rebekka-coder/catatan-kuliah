@@ -16,7 +16,7 @@ public final class DotenvLoader {
     }
 
     public static void load() {
-        load(Path.of(".env"));
+        load(Path.of(System.getProperty("app.env-file", ".env")));
     }
 
     public static void load(Path envPath) {
@@ -39,7 +39,7 @@ public final class DotenvLoader {
                 }
                 String key = line.substring(0, eqIdx).trim();
                 String value = stripQuotes(line.substring(eqIdx + 1).trim());
-                if (!key.isEmpty() && System.getenv(key) == null && System.getProperty(key) == null) {
+                if (System.getenv(key) == null && System.getProperty(key) == null) {
                     System.setProperty(key, value);
                 }
             }

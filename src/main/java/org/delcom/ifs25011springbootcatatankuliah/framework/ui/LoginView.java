@@ -3,7 +3,7 @@ package org.delcom.ifs25011springbootcatatankuliah.framework.ui;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -22,7 +22,7 @@ import org.delcom.ifs25011springbootcatatankuliah.usecase.AuthSession;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AuthUseCase;
 
 @Route("login")
-@PageTitle("Masuk | Catatan Kuliah")
+@PageTitle("Masuk | NgeNotes")
 public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
     private final AuthUseCase authUseCase;
@@ -40,10 +40,10 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         card.setMaxWidth("94vw");
         card.addClassName("ck-login-card");
 
-        H1 title = new H1("Catatan Kuliah");
-        title.getStyle().set("margin", "0").set("font-size", "1.6rem");
+        Image title = new Image("ngenotes-logo.png", "NgeNotes");
+        title.addClassName("ck-login-logo");
         Paragraph subtitle = new Paragraph("Tangkap materi dari PDF, gambar, dan video YouTube, lalu pahami bersama asisten AI.");
-        subtitle.getStyle().set("margin-top", "4px").set("color", "var(--lumo-secondary-text-color)");
+        subtitle.addClassName("ck-login-sub");
 
         Tab loginTab = new Tab("Masuk");
         Tab registerTab = new Tab("Daftar");

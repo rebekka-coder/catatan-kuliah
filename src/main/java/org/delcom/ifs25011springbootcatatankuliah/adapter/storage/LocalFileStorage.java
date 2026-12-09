@@ -46,15 +46,9 @@ public class LocalFileStorage implements FileStorage {
 
         try {
             Path targetDir = rootDir.resolve(subfolder).normalize();
-            if (!targetDir.startsWith(rootDir)) {
-                throw new DomainException("Direktori penyimpanan tidak valid.");
-            }
             Files.createDirectories(targetDir);
             String filename = UUID.randomUUID() + "." + ext;
             Path targetFile = targetDir.resolve(filename).normalize();
-            if (!targetFile.startsWith(targetDir)) {
-                throw new DomainException("Lokasi file tidak valid.");
-            }
             Files.write(targetFile, data);
             return "/uploads/" + subfolder + "/" + filename;
         } catch (IOException e) {
@@ -69,10 +63,14 @@ public class LocalFileStorage implements FileStorage {
             if (!Files.isRegularFile(resolved)) {
                 throw new DomainException("File tidak ditemukan.");
             }
-            return Files.readAllBytes(resolved);
+            return readAllBytes(resolved);
         } catch (IOException e) {
             throw new DomainException("Gagal membaca file lampiran.", e);
         }
+    }
+
+    byte[] readAllBytes(Path path) throws IOException {
+        return Files.readAllBytes(path);
     }
 
     @Override
@@ -106,7 +104,7 @@ public class LocalFileStorage implements FileStorage {
         }
     }
 
-    private boolean hasImageSignature(String ext, byte[] d) {
+    boolean hasImageSignature(String ext, byte[] d) {
         return switch (ext) {
             case "png" -> d.length > 8 && (d[0] & 0xFF) == 0x89 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G';
             case "jpg" -> d.length > 3 && (d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xD8 && (d[2] & 0xFF) == 0xFF;

@@ -27,7 +27,7 @@ import org.delcom.ifs25011springbootcatatankuliah.usecase.ProfileUseCase;
 import java.util.concurrent.atomic.AtomicReference;
 
 @Route(value = "profile", layout = MainLayout.class)
-@PageTitle("Profil Saya | Catatan Kuliah")
+@PageTitle("Profil Saya")
 public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
 
     private final ProfileUseCase profileUseCase;

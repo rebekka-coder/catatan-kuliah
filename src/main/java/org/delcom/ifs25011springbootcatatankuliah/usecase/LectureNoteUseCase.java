@@ -169,7 +169,7 @@ public class LectureNoteUseCase {
         String title = (heading == null || heading.isBlank()) ? "Tambahan" : heading.trim();
 
         String base = existing.getContent();
-        String merged = (base == null || base.isBlank() ? "" : base.stripTrailing() + "\n\n")
+        String merged = (base.isBlank() ? "" : base.stripTrailing() + "\n\n")
                 + "## " + title + "\n" + addition;
         existing.setContent(merged);
         existing.setUpdatedAt(Instant.now());
@@ -282,7 +282,7 @@ public class LectureNoteUseCase {
                 : "Unggah file gambar JPG/PNG terlebih dahulu.");
     }
 
-    private boolean matchesType(SourceType type, String path) {
+    boolean matchesType(SourceType type, String path) {
         if (path == null) {
             return false;
         }
@@ -360,7 +360,7 @@ public class LectureNoteUseCase {
     }
 
     private boolean containsIgnoreCase(String haystack, String needle) {
-        if (haystack == null || needle == null || needle.isBlank()) {
+        if (haystack == null) {
             return false;
         }
         return haystack.toLowerCase(Locale.ROOT).contains(needle.trim().toLowerCase(Locale.ROOT));

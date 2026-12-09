@@ -431,14 +431,53 @@ class InMemoryUseCaseTest {
         LectureNote note = noteUseCase.createNote(s,
                 NoteInput.text("Catatan", "PBO", null, StudyStatus.BARU_DICATAT, "isi"));
 
-        ai.failWith = new DomainException("Asisten AI belum aktif: isi GEMINI_API_KEY pada file .env.");
+        ai.failWith = new DomainException("Asisten AI belum aktif: isi OPENAI_KEY pada file .env.");
         DomainException ex = assertThrows(DomainException.class,
                 () -> aiUseCase.generateForNote(s, note.getId(), AiAssistMode.SUMMARY_TOPICS));
-        assertTrue(ex.getMessage().contains("GEMINI_API_KEY"));
+        assertTrue(ex.getMessage().contains("OPENAI_KEY"));
 
         ai.failWith = null;
         ai.blank = true;
         assertThrows(DomainException.class, () -> aiUseCase.generateForNote(s, note.getId(), null));
+    }
+
+    @Test
+    void aiAssistantRejectsInvalidActorOwnershipAndUnreadableOrMissingMaterials() {
+        AuthSession owner = newUser("owner");
+        AuthSession another = newUser("another");
+        LectureNote note = noteUseCase.createNote(owner,
+                NoteInput.text("Catatan", "PBO", null, StudyStatus.BARU_DICATAT, "isi"));
+        assertThrows(DomainException.class, () -> aiUseCase.generateForNote(null, note.getId(), null));
+        assertThrows(DomainException.class, () -> aiUseCase.generateForNote(
+                new AuthSession(null, null, null, null, null, null, null), note.getId(), null));
+        assertThrows(DomainException.class, () -> aiUseCase.generateForNote(
+                another, note.getId(), null));
+        assertThrows(DomainException.class, () -> aiUseCase.generateForNote(
+                new AuthSession(owner.userId(), owner.uid(), owner.username(), owner.email(),
+                        owner.fullName(), org.delcom.ifs25011springbootcatatankuliah.domain.model.Role.ADMIN, null),
+                note.getId(), null));
+
+        LectureNote image = noteUseCase.createNote(owner, NoteInput.text(
+                "Diagram", "PBO", null, StudyStatus.BARU_DICATAT, "")
+                .withFile(SourceType.IMAGE, new byte[]{1}, "diagram.png", "image/png"));
+        fileStorage.deleteFile(image.getSourcePathOrUrl());
+        assertThrows(DomainException.class,
+                () -> aiUseCase.generateForNote(owner, image.getId(), null));
+
+        LectureNote blank = noteRepository.save(new LectureNote(null, owner.userId(), "Kosong", "PBO", null,
+                StudyStatus.BARU_DICATAT, " ", SourceType.NONE, null, null, null, null));
+        assertThrows(DomainException.class, () -> aiUseCase.generateForNote(owner, blank.getId(), null));
+        String emptyImagePath = "/uploads/notes/empty.png";
+        fileStorage.files.put(emptyImagePath, new byte[0]);
+        LectureNote emptyImage = noteRepository.save(new LectureNote(null, owner.userId(), "Empty image", "PBO", null,
+                StudyStatus.BARU_DICATAT, " ", SourceType.IMAGE, emptyImagePath, null, null, null));
+        assertThrows(DomainException.class, () -> aiUseCase.generateForNote(owner, emptyImage.getId(), null));
+
+        LectureNote longTitle = noteRepository.save(new LectureNote(null, owner.userId(), "T".repeat(255), "PBO", null,
+                StudyStatus.BARU_DICATAT, "body", SourceType.NONE, null, null, null, null));
+        assertEquals(255, aiUseCase.generateForNote(owner, longTitle.getId(), null).suggestedTitle().length());
+        ai.nullResult = true;
+        assertThrows(DomainException.class, () -> aiUseCase.generateForNote(owner, note.getId(), null));
     }
 
     // -------------------------------------------------------------- util
@@ -464,12 +503,16 @@ class InMemoryUseCaseTest {
         AiRequest last;
         DomainException failWith;
         boolean blank;
+        boolean nullResult;
 
         @Override
         public String generate(AiRequest request) {
             last = request;
             if (failWith != null) {
                 throw failWith;
+            }
+            if (nullResult) {
+                return null;
             }
             return blank ? "  " : "Hasil " + request.mode().name();
         }

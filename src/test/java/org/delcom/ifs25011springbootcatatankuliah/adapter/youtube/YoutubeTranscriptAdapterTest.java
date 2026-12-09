@@ -1,10 +1,21 @@
 package org.delcom.ifs25011springbootcatatankuliah.adapter.youtube;
 
+import com.sun.net.httpserver.HttpServer;
+import org.delcom.ifs25011springbootcatatankuliah.domain.exception.DomainException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
 
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 class YoutubeTranscriptAdapterTest {
 
@@ -17,6 +28,15 @@ class YoutubeTranscriptAdapterTest {
             + "{\"baseUrl\":\"https://www.youtube.com/api/timedtext?v=abc\\u0026lang=en\","
             + "\"name\":{\"simpleText\":\"English\"},\"languageCode\":\"en\"}"
             + "],\"audioTracks\":[{\"captionTrackIndices\":[0]}]}}};</script></html>";
+
+    private HttpServer server;
+
+    @AfterEach
+    void stopServer() {
+        if (server != null) {
+            server.stop(0);
+        }
+    }
 
     @Test
     void parsesCaptionTracksAndUnescapesUrls() {
@@ -71,5 +91,147 @@ class YoutubeTranscriptAdapterTest {
         assertEquals("", YoutubeTranscriptAdapter.parseTranscriptXml(null));
         assertEquals("", YoutubeTranscriptAdapter.parseTranscriptXml("  "));
         assertEquals("", YoutubeTranscriptAdapter.parseTranscriptXml("<transcript></transcript>"));
+    }
+
+    @Test
+    void fetchTranscriptUsesInjectedLocalOriginForPageAndCaptionRequests() throws Exception {
+        AtomicInteger requests = new AtomicInteger();
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        String origin = "http://127.0.0.1:" + server.getAddress().getPort();
+        String page = "<script>{\"captionTracks\":[{\"baseUrl\":\"" + origin
+                + "/api/timedtext\",\"languageCode\":\"id\"}]}</script>";
+        server.createContext("/", exchange -> {
+            requests.incrementAndGet();
+            byte[] result = (exchange.getRequestURI().getPath().equals("/watch")
+                    ? page : "<transcript><text>Halo &amp; dunia</text></transcript>")
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, result.length);
+            exchange.getResponseBody().write(result);
+            exchange.close();
+        });
+        server.start();
+
+        YoutubeTranscriptAdapter adapter = new YoutubeTranscriptAdapter(
+                HttpClient.newHttpClient(), URI.create(origin));
+        assertEquals("Halo & dunia", adapter.fetchTranscript("video-id"));
+        assertEquals(2, requests.get());
+    }
+
+    @Test
+    void fetchTranscriptRejectsNoCaptionsUntrustedCaptionHostAndEmptyTranscript() throws Exception {
+        AtomicInteger mode = new AtomicInteger();
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        String origin = "http://127.0.0.1:" + server.getAddress().getPort();
+        server.createContext("/", exchange -> {
+            String page;
+            if (mode.get() == 0) {
+                page = "<script>{\"captionTracks\":[]}</script>";
+            } else if (mode.get() == 1) {
+                page = "<script>{\"captionTracks\":[{\"baseUrl\":\"https://attacker.example/caption\"}]}</script>";
+            } else if (mode.get() == 3) {
+                page = "<script>{\"captionTracks\":[{\"baseUrl\":\"https:///caption\"}]}</script>";
+            } else {
+                page = "<script>{\"captionTracks\":[{\"baseUrl\":\"" + origin
+                        + "/caption\",\"languageCode\":\"id\"}]}</script>";
+            }
+            byte[] result = (exchange.getRequestURI().getPath().equals("/watch")
+                    ? page : "<transcript></transcript>").getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, result.length);
+            exchange.getResponseBody().write(result);
+            exchange.close();
+        });
+        server.start();
+        YoutubeTranscriptAdapter adapter = new YoutubeTranscriptAdapter(
+                HttpClient.newHttpClient(), URI.create(origin));
+
+        assertThrows(DomainException.class, () -> adapter.fetchTranscript("id"));
+        mode.set(1);
+        assertThrows(DomainException.class, () -> adapter.fetchTranscript("id"));
+        mode.set(2);
+        assertThrows(DomainException.class, () -> adapter.fetchTranscript("id"));
+        mode.set(3);
+        assertThrows(DomainException.class, () -> adapter.fetchTranscript("id"));
+    }
+
+    @Test
+    void fetchTranscriptAllowsYoutubeSubdomainsWithoutUsingTheNetwork() throws Exception {
+        HttpClient client = mock(HttpClient.class);
+        @SuppressWarnings("unchecked")
+        HttpResponse<String> pageResponse = mock(HttpResponse.class);
+        @SuppressWarnings("unchecked")
+        HttpResponse<String> captionResponse = mock(HttpResponse.class);
+        when(pageResponse.statusCode()).thenReturn(200);
+        when(pageResponse.body()).thenReturn("{\"captionTracks\":[{\"baseUrl\":"
+                + "\"https://www.youtube.com/api/timedtext\",\"languageCode\":\"id\"}]}");
+        when(captionResponse.statusCode()).thenReturn(200);
+        when(captionResponse.body()).thenReturn("<transcript><text>subdomain</text></transcript>");
+        doReturn(pageResponse, captionResponse).when(client).send(any(), any());
+
+        YoutubeTranscriptAdapter adapter = new YoutubeTranscriptAdapter(client, URI.create("https://youtube.com"));
+        assertEquals("subdomain", adapter.fetchTranscript("test-id"));
+
+        when(pageResponse.body()).thenReturn("{\"captionTracks\":[{\"baseUrl\":"
+                + "\"https://attacker.example/api/timedtext\",\"languageCode\":\"id\"}]}");
+        doReturn(pageResponse).when(client).send(any(), any());
+        assertThrows(DomainException.class, () -> adapter.fetchTranscript("test-id"));
+    }
+
+    @Test
+    void getRejectsResponsesBelowHttpSuccessRange() throws Exception {
+        HttpClient client = mock(HttpClient.class);
+        @SuppressWarnings("unchecked")
+        HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(199);
+        doReturn(response).when(client).send(any(), any());
+
+        YoutubeTranscriptAdapter adapter = new YoutubeTranscriptAdapter(client, URI.create("https://youtube.com"));
+        assertTrue(assertThrows(DomainException.class, () -> adapter.fetchTranscript("test-id"))
+                .getMessage().contains("HTTP 199"));
+    }
+
+    @Test
+    void getMapsHttpFailureConnectionFailureAndInterruption() throws Exception {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", exchange -> {
+            byte[] result = "error".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(503, result.length);
+            exchange.getResponseBody().write(result);
+            exchange.close();
+        });
+        server.start();
+        String origin = "http://127.0.0.1:" + server.getAddress().getPort();
+        YoutubeTranscriptAdapter adapter = new YoutubeTranscriptAdapter(HttpClient.newHttpClient(), URI.create(origin));
+        DomainException httpError = assertThrows(DomainException.class, () -> adapter.fetchTranscript("id"));
+        assertTrue(httpError.getMessage().contains("HTTP 503"));
+
+        server.stop(0);
+        DomainException ioError = assertThrows(DomainException.class, () -> adapter.fetchTranscript("id"));
+        assertTrue(ioError.getMessage().contains("Tidak dapat terhubung"));
+
+        Thread.currentThread().interrupt();
+        try {
+            DomainException interrupted = assertThrows(DomainException.class, () -> adapter.fetchTranscript("id"));
+            assertTrue(interrupted.getMessage().contains("dibatalkan"));
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
+    @Test
+    void captionParserHandlesMissingMetadataAndUnknownLanguageRanking() {
+        assertTrue(YoutubeTranscriptAdapter.parseCaptionTracks(
+                "{\"captionTracks\":[{\"languageCode\":\"id\"}").isEmpty());
+        assertTrue(YoutubeTranscriptAdapter.parseCaptionTracks(
+                "{\"captionTracks\":[{\"languageCode\":\"id\"}]}").isEmpty());
+        assertTrue(YoutubeTranscriptAdapter.parseCaptionTracks(
+                "{\"captionTracks\" no-list").isEmpty());
+        assertTrue(YoutubeTranscriptAdapter.parseCaptionTracks(
+                "{\"captionTracks\": no-list").isEmpty());
+        assertTrue(YoutubeTranscriptAdapter.chooseTrack(List.of(
+                new YoutubeTranscriptAdapter.Track("https://x", "fr", false),
+                new YoutubeTranscriptAdapter.Track("https://x", "fr", true))).orElseThrow().autoGenerated() == false);
+        assertEquals("a", YoutubeTranscriptAdapter.parseTranscriptXml(
+                "<text>&#999999999;</text><text>a</text>"));
+        assertEquals("it's", YoutubeTranscriptAdapter.parseTranscriptXml("<text>it&apos;s</text>"));
     }
 }

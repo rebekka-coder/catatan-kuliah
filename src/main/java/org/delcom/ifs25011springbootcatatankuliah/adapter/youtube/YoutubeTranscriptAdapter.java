@@ -36,22 +36,30 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
     private static final Pattern ENTITY = Pattern.compile("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);");
 
     private final HttpClient httpClient;
+    private final URI youtubeOrigin;
 
     public YoutubeTranscriptAdapter() {
-        this.httpClient = HttpClient.newBuilder()
+        this(HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
+                .build(), URI.create("https://youtube.com"));
+    }
+
+    public YoutubeTranscriptAdapter(HttpClient httpClient, URI youtubeOrigin) {
+        this.httpClient = httpClient;
+        this.youtubeOrigin = youtubeOrigin;
     }
 
     @Override
     public String fetchTranscript(String videoId) {
-        String html = get("https://www.youtube.com/watch?v=" + videoId + "&hl=id");
+        String html = get(youtubeOrigin.resolve("/watch?v=" + videoId + "&hl=id").toString());
         List<Track> tracks = parseCaptionTracks(html);
         Track track = chooseTrack(tracks)
                 .orElseThrow(() -> new DomainException(NO_CAPTION_MESSAGE));
         String host = URI.create(track.baseUrl()).getHost();
-        if (host == null || !(host.equals("youtube.com") || host.endsWith(".youtube.com"))) {
+        String youtubeHost = youtubeOrigin.getHost();
+        if (host == null || !(host.equals(youtubeHost)
+                || (youtubeHost.equals("youtube.com") && host.endsWith(".youtube.com")))) {
             throw new DomainException(NO_CAPTION_MESSAGE);
         }
         String xml = get(track.baseUrl());
@@ -129,7 +137,7 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
                 objectDepth++;
             } else if (c == '}') {
                 objectDepth--;
-                if (objectDepth == 0 && objectStart >= 0) {
+                if (objectDepth == 0) {
                     toTrack(html.substring(objectStart, i + 1)).ifPresent(tracks::add);
                     objectStart = -1;
                 }

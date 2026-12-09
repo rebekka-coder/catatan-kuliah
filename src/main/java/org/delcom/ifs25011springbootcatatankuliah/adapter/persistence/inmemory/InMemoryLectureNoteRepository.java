@@ -87,7 +87,8 @@ public class InMemoryLectureNoteRepository implements LectureNoteRepository {
         if (existing == null || !existing.getUserId().equals(userId)) {
             return false;
         }
-        return store.remove(id) != null;
+        store.remove(id);
+        return true;
     }
 
     private LectureNote copy(LectureNote src) {
