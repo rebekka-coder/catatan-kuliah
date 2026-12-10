@@ -181,6 +181,9 @@
     <profiles>
         <profile>
             <id>production</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <dependencies>
                 <dependency>
                     <groupId>com.vaadin</groupId>
