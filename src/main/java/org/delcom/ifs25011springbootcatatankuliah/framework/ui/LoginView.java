@@ -66,8 +66,10 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
     private VerticalLayout buildLoginForm() {
         TextField identifier = new TextField("Username atau Email");
+        identifier.setId("login-username");
         identifier.setWidthFull();
         PasswordField password = new PasswordField("Password");
+        password.setId("login-password");
         password.setWidthFull();
 
         Button loginBtn = new Button("Masuk", e -> {
@@ -79,6 +81,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
                 showError(ex.getMessage());
             }
         });
+        loginBtn.setId("login-submit");
         loginBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         loginBtn.setWidthFull();
 
