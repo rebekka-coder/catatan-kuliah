@@ -1,5 +1,6 @@
 package org.delcom.ifs25011springbootcatatankuliah.framework.ui;
 
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -66,10 +67,10 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
 
     private VerticalLayout buildLoginForm() {
         TextField identifier = new TextField("Username atau Email");
-        identifier.setId("login-username");
+        setNativeInputId(identifier, "login-username");
         identifier.setWidthFull();
         PasswordField password = new PasswordField("Password");
-        password.setId("login-password");
+        setNativeInputId(password, "login-password");
         password.setWidthFull();
 
         Button loginBtn = new Button("Masuk", e -> {
@@ -123,6 +124,25 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         if (VaadinSessionContext.getCurrentSession() != null) {
             event.forwardTo(DashboardView.class);
         }
+    }
+
+    /**
+     * Memasang id pada elemen {@code <input slot="input">} native di dalam komponen Vaadin, bukan pada komponen
+     * luarnya, supaya penguji otomatis dapat mengisi field tersebut lewat selector #id.
+     */
+    private static void setNativeInputId(Component field, String id) {
+        field.getElement().executeJs(
+                "const host = this;"
+                        + "const apply = () => {"
+                        + "  const input = host.querySelector('input');"
+                        + "  if (input) { input.id = $0; return true; }"
+                        + "  return false;"
+                        + "};"
+                        + "if (!apply()) {"
+                        + "  const observer = new MutationObserver(() => { if (apply()) observer.disconnect(); });"
+                        + "  observer.observe(host, { childList: true });"
+                        + "}",
+                id);
     }
 
     private void showError(String message) {
