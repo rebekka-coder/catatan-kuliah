@@ -26,25 +26,29 @@ public final class DotenvLoader {
         try {
             List<String> lines = Files.readAllLines(envPath, StandardCharsets.UTF_8);
             for (String rawLine : lines) {
-                String line = rawLine.trim();
-                if (line.isEmpty() || line.startsWith("#")) {
-                    continue;
-                }
-                if (line.startsWith("export ")) {
-                    line = line.substring("export ".length()).trim();
-                }
-                int eqIdx = line.indexOf('=');
-                if (eqIdx <= 0) {
-                    continue;
-                }
-                String key = line.substring(0, eqIdx).trim();
-                String value = stripQuotes(line.substring(eqIdx + 1).trim());
-                if (System.getenv(key) == null && System.getProperty(key) == null) {
-                    System.setProperty(key, value);
-                }
+                applyLine(rawLine);
             }
         } catch (IOException ignored) {
             // Abaikan jika .env tidak dapat dibaca agar aplikasi tetap berjalan dengan konfigurasi default.
+        }
+    }
+
+    private static void applyLine(String rawLine) {
+        String line = rawLine.trim();
+        if (line.isEmpty() || line.startsWith("#")) {
+            return;
+        }
+        if (line.startsWith("export ")) {
+            line = line.substring("export ".length()).trim();
+        }
+        int eqIdx = line.indexOf('=');
+        if (eqIdx <= 0) {
+            return;
+        }
+        String key = line.substring(0, eqIdx).trim();
+        String value = stripQuotes(line.substring(eqIdx + 1).trim());
+        if (System.getenv(key) == null && System.getProperty(key) == null) {
+            System.setProperty(key, value);
         }
     }
 

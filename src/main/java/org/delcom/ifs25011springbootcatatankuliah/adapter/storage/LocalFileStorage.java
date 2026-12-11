@@ -13,6 +13,7 @@ import java.util.UUID;
 
 public class LocalFileStorage implements FileStorage {
 
+    private static final String UPLOADS_PREFIX = "/uploads/";
     private static final long MAX_AVATAR_BYTES = 4L * 1024 * 1024;
     private static final long MAX_NOTE_IMAGE_BYTES = 8L * 1024 * 1024;
     private static final long MAX_PDF_BYTES = 10L * 1024 * 1024;
@@ -50,7 +51,7 @@ public class LocalFileStorage implements FileStorage {
             String filename = UUID.randomUUID() + "." + ext;
             Path targetFile = targetDir.resolve(filename).normalize();
             Files.write(targetFile, data);
-            return "/uploads/" + subfolder + "/" + filename;
+            return UPLOADS_PREFIX + subfolder + "/" + filename;
         } catch (IOException e) {
             throw new DomainException("Gagal menyimpan file ke penyimpanan lokal.", e);
         }
@@ -75,7 +76,7 @@ public class LocalFileStorage implements FileStorage {
 
     @Override
     public void deleteFile(String relativeUrl) {
-        if (relativeUrl == null || !relativeUrl.startsWith("/uploads/")) {
+        if (relativeUrl == null || !relativeUrl.startsWith(UPLOADS_PREFIX)) {
             return;
         }
         try {
@@ -116,10 +117,10 @@ public class LocalFileStorage implements FileStorage {
     }
 
     private Path resolveSafePath(String relativeUrl) {
-        if (relativeUrl == null || !relativeUrl.startsWith("/uploads/")) {
+        if (relativeUrl == null || !relativeUrl.startsWith(UPLOADS_PREFIX)) {
             throw new DomainException("Path lampiran tidak valid.");
         }
-        String rel = relativeUrl.substring("/uploads/".length());
+        String rel = relativeUrl.substring(UPLOADS_PREFIX.length());
         Path resolved = rootDir.resolve(rel).normalize();
         if (!resolved.startsWith(rootDir)) {
             throw new DomainException("Akses path lampiran ditolak.");
@@ -137,7 +138,7 @@ public class LocalFileStorage implements FileStorage {
         String fromName = null;
         if (filename != null && filename.contains(".")) {
             String ext = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT).trim();
-            fromName = ext.equals("jpeg") ? "jpg" : (MIME_EXT.containsValue(ext) ? ext : null);
+            fromName = normalizeNameExtension(ext);
         }
 
         String ext = fromMime != null ? fromMime : fromName;
@@ -150,6 +151,13 @@ public class LocalFileStorage implements FileStorage {
         throw new DomainException(notes
                 ? "Materi harus berupa dokumen PDF atau gambar JPG/PNG."
                 : "Foto profil harus berupa gambar PNG, JPG, WEBP, atau GIF.");
+    }
+
+    private static String normalizeNameExtension(String ext) {
+        if (ext.equals("jpeg")) {
+            return "jpg";
+        }
+        return MIME_EXT.containsValue(ext) ? ext : null;
     }
 
     private boolean isAllowed(boolean notes, String ext) {

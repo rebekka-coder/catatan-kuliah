@@ -56,18 +56,33 @@ public class PdfBoxTextExtractor implements PdfTextExtractor {
             if (c == '\n') {
                 newlines++;
                 pendingSpace = false;
-            } else if (c == ' ' || c == '\t' || c == '\u000B' || c == '\f') {
+            } else if (isInlineSpace(c)) {
                 pendingSpace = newlines == 0;
             } else {
-                out.append(newlines > 0 ? (newlines > 1 ? "\n\n" : "\n") : (pendingSpace ? " " : ""));
+                out.append(separatorBefore(newlines, pendingSpace));
                 out.append(c);
                 newlines = 0;
                 pendingSpace = false;
             }
         }
         if (newlines > 0) {
-            out.append(newlines > 1 ? "\n\n" : "\n");
+            out.append(newlineSeparator(newlines));
         }
         return out.toString();
+    }
+
+    private static boolean isInlineSpace(char c) {
+        return c == ' ' || c == '\t' || c == '\u000B' || c == '\f';
+    }
+
+    private static String newlineSeparator(int newlines) {
+        return newlines > 1 ? "\n\n" : "\n";
+    }
+
+    private static String separatorBefore(int newlines, boolean pendingSpace) {
+        if (newlines > 0) {
+            return newlineSeparator(newlines);
+        }
+        return pendingSpace ? " " : "";
     }
 }

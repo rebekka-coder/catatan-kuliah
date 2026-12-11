@@ -32,43 +32,17 @@ public class AiAssistantUseCase {
      * Membuat pratinjau hasil AI untuk satu catatan. Tidak menyimpan apa pun ke database.
      */
     public AiPreviewResult generateForNote(AuthSession actor, Long noteId, AiAssistMode mode) {
-        if (actor == null || actor.userId() == null) {
-            throw new DomainException("Silakan login terlebih dahulu.");
-        }
-        if (actor.isAdmin()) {
-            throw new DomainException("Akun admin hanya dapat melihat data (read-only).");
-        }
-        if (noteId == null) {
-            throw new DomainException("Pilih catatan yang ingin dianalisis terlebih dahulu.");
-        }
-        LectureNote note = noteRepository.findById(noteId)
-                .orElseThrow(() -> new DomainException("Catatan tidak ditemukan."));
-        if (!note.getUserId().equals(actor.userId())) {
-            throw new DomainException("Anda tidak memiliki izin menganalisis catatan ini.");
-        }
+        LectureNote note = loadAnalyzableNote(actor, noteId);
         AiAssistMode safeMode = mode != null ? mode : AiAssistMode.SUMMARY_TOPICS;
 
         byte[] imageBytes = null;
         String imageMime = null;
         if (note.getSourceType() == SourceType.IMAGE) {
-            try {
-                imageBytes = fileStorage.readFile(note.getSourcePathOrUrl());
-            } catch (DomainException e) {
-                throw new DomainException("Gambar materi tidak dapat dibaca. Unggah ulang gambar pada catatan ini.", e);
-            }
-            imageMime = note.getSourcePathOrUrl().toLowerCase(Locale.ROOT).endsWith(".png") ? "image/png" : "image/jpeg";
+            imageBytes = readImage(note);
+            imageMime = imageMimeOf(note);
         }
 
-        boolean hasText = !note.getContent().isBlank() || note.hasExtractedContent();
-        boolean hasImage = imageBytes != null && imageBytes.length > 0;
-        if (!hasText && !hasImage) {
-            if (note.getSourceType() == SourceType.YOUTUBE) {
-                throw new DomainException(
-                        "Video ini belum punya transkrip. Ambil atau tempel transkrip pada catatan, lalu coba lagi.");
-            }
-            throw new DomainException(
-                    "Catatan ini belum punya materi untuk dianalisis. Tambahkan isi catatan, PDF, gambar, atau transkrip.");
-        }
+        requireMaterial(note, imageBytes != null && imageBytes.length > 0);
 
         AiRequest request = new AiRequest(
                 note.getCourseName(),
@@ -86,10 +60,54 @@ public class AiAssistantUseCase {
             throw new DomainException("AI tidak mengembalikan hasil. Silakan coba lagi.");
         }
 
-        String title = safeMode.getShortLabel() + ": " + note.getTitle();
-        if (title.length() > 255) {
-            title = title.substring(0, 255);
+        return new AiPreviewResult(note.getId(), safeMode, previewTitle(safeMode, note), result.trim());
+    }
+
+    private LectureNote loadAnalyzableNote(AuthSession actor, Long noteId) {
+        if (actor == null || actor.userId() == null) {
+            throw new DomainException("Silakan login terlebih dahulu.");
         }
-        return new AiPreviewResult(note.getId(), safeMode, title, result.trim());
+        if (actor.isAdmin()) {
+            throw new DomainException("Akun admin hanya dapat melihat data (read-only).");
+        }
+        if (noteId == null) {
+            throw new DomainException("Pilih catatan yang ingin dianalisis terlebih dahulu.");
+        }
+        LectureNote note = noteRepository.findById(noteId)
+                .orElseThrow(() -> new DomainException("Catatan tidak ditemukan."));
+        if (!note.getUserId().equals(actor.userId())) {
+            throw new DomainException("Anda tidak memiliki izin menganalisis catatan ini.");
+        }
+        return note;
+    }
+
+    private byte[] readImage(LectureNote note) {
+        try {
+            return fileStorage.readFile(note.getSourcePathOrUrl());
+        } catch (DomainException e) {
+            throw new DomainException("Gambar materi tidak dapat dibaca. Unggah ulang gambar pada catatan ini.", e);
+        }
+    }
+
+    private static String imageMimeOf(LectureNote note) {
+        return note.getSourcePathOrUrl().toLowerCase(Locale.ROOT).endsWith(".png") ? "image/png" : "image/jpeg";
+    }
+
+    private static void requireMaterial(LectureNote note, boolean hasImage) {
+        boolean hasText = !note.getContent().isBlank() || note.hasExtractedContent();
+        if (hasText || hasImage) {
+            return;
+        }
+        if (note.getSourceType() == SourceType.YOUTUBE) {
+            throw new DomainException(
+                    "Video ini belum punya transkrip. Ambil atau tempel transkrip pada catatan, lalu coba lagi.");
+        }
+        throw new DomainException(
+                "Catatan ini belum punya materi untuk dianalisis. Tambahkan isi catatan, PDF, gambar, atau transkrip.");
+    }
+
+    private static String previewTitle(AiAssistMode mode, LectureNote note) {
+        String title = mode.getShortLabel() + ": " + note.getTitle();
+        return title.length() > 255 ? title.substring(0, 255) : title;
     }
 }

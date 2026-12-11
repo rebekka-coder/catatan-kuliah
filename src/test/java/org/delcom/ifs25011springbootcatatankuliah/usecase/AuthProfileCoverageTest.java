@@ -74,7 +74,7 @@ class AuthProfileCoverageTest {
     @Test
     void profileValidatesAndUpdatesIdentityAndAvatar() {
         User user = users.save(user("member", "member@example.test", "Member", null));
-        User other = users.save(user("other", "other@example.test", "Other", null));
+        users.save(user("other", "other@example.test", "Other", null));
         AuthSession actor = AuthSession.fromUser(user);
         assertThrows(DomainException.class, () -> profiles.getProfile(null));
         assertThrows(DomainException.class, () -> profiles.getProfile(999L));

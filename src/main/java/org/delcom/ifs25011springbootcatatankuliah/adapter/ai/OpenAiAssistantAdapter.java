@@ -21,6 +21,8 @@ import java.util.Map;
 
 public class OpenAiAssistantAdapter implements AiAssistantPort {
 
+    private static final String CONTENT = "content";
+
     private final String endpoint;
     private final String apiKey;
     private final String model;
@@ -105,8 +107,8 @@ public class OpenAiAssistantAdapter implements AiAssistantPort {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("messages", List.of(
-                Map.of("role", "system", "content", AiPromptBuilder.systemInstruction()),
-                Map.of("role", "user", "content", content)
+                Map.of("role", "system", CONTENT, AiPromptBuilder.systemInstruction()),
+                Map.of("role", "user", CONTENT, content)
         ));
         body.put("temperature", 0.4);
         body.put("max_tokens", 8192);
@@ -114,7 +116,7 @@ public class OpenAiAssistantAdapter implements AiAssistantPort {
     }
 
     private String extractText(JsonNode root) {
-        JsonNode content = root.path("choices").path(0).path("message").path("content");
+        JsonNode content = root.path("choices").path(0).path("message").path(CONTENT);
         String result = content.asText("").trim();
         if (result.isEmpty()) {
             throw new DomainException("AI tidak mengembalikan jawaban. Silakan coba lagi.");

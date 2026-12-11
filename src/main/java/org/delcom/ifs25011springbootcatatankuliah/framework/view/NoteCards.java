@@ -112,7 +112,7 @@ public final class NoteCards {
 
         card.add(badges, title, meta);
 
-        String snippet = !note.getContent().isBlank() ? note.getContent() : (note.hasExtractedContent() ? note.getExtractedContent() : "");
+        String snippet = snippetOf(note);
         if (!snippet.isBlank()) {
             Paragraph text = new Paragraph(snippet.length() > 260 ? snippet.substring(0, 260) + "…" : snippet);
             text.addClassName("ck-note-snippet");
@@ -179,5 +179,12 @@ public final class NoteCards {
         Div row = new Div(detail, ai, edit, delete);
         row.addClassName("ck-note-actions");
         return row;
+    }
+
+    private static String snippetOf(LectureNote note) {
+        if (!note.getContent().isBlank()) {
+            return note.getContent();
+        }
+        return note.hasExtractedContent() ? note.getExtractedContent() : "";
     }
 }

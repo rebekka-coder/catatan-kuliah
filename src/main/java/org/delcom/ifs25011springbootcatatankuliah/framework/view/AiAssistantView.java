@@ -38,6 +38,12 @@ import java.util.concurrent.CompletableFuture;
 @PageTitle("Asisten AI")
 public class AiAssistantView extends Div implements BeforeEnterObserver, Refreshable {
 
+    private static final String STYLE_DISPLAY = "display";
+    private static final String STYLE_FLEX_DIRECTION = "flex-direction";
+    private static final String STYLE_GAP = "gap";
+    private static final String FLEX = "flex";
+    private static final String COLUMN = "column";
+
     private final LectureNoteUseCase noteUseCase;
     private final AiAssistantUseCase aiUseCase;
 
@@ -72,6 +78,10 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
 
     // ------------------------------------------------------------ tampilan
 
+    private static void styleAsColumn(Div div, String gap) {
+        div.getStyle().set(STYLE_DISPLAY, FLEX).set(STYLE_FLEX_DIRECTION, COLUMN).set(STYLE_GAP, gap);
+    }
+
     private Div buildControls() {
         noteBox.setWidthFull();
         noteBox.setPlaceholder("Pilih catatan yang ingin dianalisis");
@@ -83,7 +93,7 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
 
         Div sourceCard = new Div(noteBox, sourceInfo);
         sourceCard.addClassName("ck-card");
-        sourceCard.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "10px");
+        styleAsColumn(sourceCard, "10px");
 
         H2 modeTitle = new H2("2. Pilih mode belajar");
         modeTitle.addClassName("ck-section-title");
@@ -108,7 +118,7 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
         busyBar.setVisible(false);
 
         Div left = new Div(sourceCard, modeTitle, modes, generateBtn, busyBar);
-        left.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "14px");
+        styleAsColumn(left, "14px");
         return left;
     }
 
@@ -125,7 +135,7 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
         discard.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
 
         Div buttons = new Div(saveNew, append, discard);
-        buttons.getStyle().set("display", "flex").set("gap", "8px").set("flex-wrap", "wrap");
+        buttons.getStyle().set(STYLE_DISPLAY, FLEX).set(STYLE_GAP, "8px").set("flex-wrap", "wrap");
 
         H2 title = new H2("3. Pratinjau hasil AI");
         title.addClassName("ck-section-title");
@@ -135,7 +145,7 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
 
         previewCard.add(title, note, previewTitle, previewContent, buttons);
         previewCard.addClassNames("ck-card", "ck-ai-preview");
-        previewCard.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "12px");
+        styleAsColumn(previewCard, "12px");
         previewCard.setVisible(false);
         return previewCard;
     }

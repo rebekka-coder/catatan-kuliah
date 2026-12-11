@@ -25,6 +25,7 @@ public class LectureNote {
         this.content = "";
     }
 
+    @SuppressWarnings("java:S107") // Konstruktor penuh sengaja memetakan satu baris tabel lecture_notes.
     public LectureNote(
             Long id,
             Long userId,

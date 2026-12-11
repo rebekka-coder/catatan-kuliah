@@ -33,32 +33,42 @@ public final class YoutubeLinks {
         if (host == null) {
             return Optional.empty();
         }
-        host = host.toLowerCase();
-        if (host.startsWith("www.")) {
-            host = host.substring(4);
-        } else if (host.startsWith("m.")) {
-            host = host.substring(2);
-        }
-
-        String candidate = null;
-        if (host.equals("youtu.be")) {
-            candidate = firstSegment(uri.getPath());
-        } else if (host.equals("youtube.com") || host.equals("music.youtube.com")
-                || host.equals("youtube-nocookie.com")) {
-            String path = uri.getPath();
-            if (path.equals("/watch")) {
-                candidate = queryValue(uri.getRawQuery(), "v");
-            } else {
-                String[] parts = path.split("/");
-                if (parts.length >= 3 && isIdPrefix(parts[1])) {
-                    candidate = parts[2];
-                }
-            }
-        }
+        String candidate = candidateFor(uri, normalizeHost(host));
         if (candidate != null && VIDEO_ID.matcher(candidate).matches()) {
             return Optional.of(candidate);
         }
         return Optional.empty();
+    }
+
+    private static String normalizeHost(String host) {
+        String lower = host.toLowerCase();
+        if (lower.startsWith("www.")) {
+            return lower.substring(4);
+        }
+        if (lower.startsWith("m.")) {
+            return lower.substring(2);
+        }
+        return lower;
+    }
+
+    private static String candidateFor(URI uri, String host) {
+        if (host.equals("youtu.be")) {
+            return firstSegment(uri.getPath());
+        }
+        if (host.equals("youtube.com") || host.equals("music.youtube.com")
+                || host.equals("youtube-nocookie.com")) {
+            return youtubeCandidate(uri);
+        }
+        return null;
+    }
+
+    private static String youtubeCandidate(URI uri) {
+        String path = uri.getPath();
+        if (path.equals("/watch")) {
+            return queryValue(uri.getRawQuery(), "v");
+        }
+        String[] parts = path.split("/");
+        return parts.length >= 3 && isIdPrefix(parts[1]) ? parts[2] : null;
     }
 
     public static String canonicalWatchUrl(String videoId) {
