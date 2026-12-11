@@ -48,7 +48,9 @@ public class DashboardView extends Div implements BeforeEnterObserver, Refreshab
         removeAll();
 
         NoteStats stats = noteUseCase.getStats(session);
-        String firstName = session.fullName().trim().split("\\s+")[0];
+        String fullName = session.fullName().trim();
+        int firstSpace = fullName.indexOf(' ');
+        String firstName = firstSpace < 0 ? fullName : fullName.substring(0, firstSpace);
 
         H1 greeting = new H1("Halo, " + firstName + "!");
         greeting.addClassName("ck-greeting");

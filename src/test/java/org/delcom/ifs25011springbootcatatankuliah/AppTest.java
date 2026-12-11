@@ -27,10 +27,10 @@ class AppTest {
 
         try (MockedStatic<DotenvLoader> dotenv = mockStatic(DotenvLoader.class);
              MockedStatic<SpringApplication> spring = mockStatic(SpringApplication.class)) {
-            spring.when(() -> SpringApplication.run(App.class, new String[]{"test"})).thenReturn(null);
+            spring.when(() -> SpringApplication.run(App.class)).thenReturn(null);
             App.main(new String[]{"test"});
             dotenv.verify(DotenvLoader::load);
-            spring.verify(() -> SpringApplication.run(App.class, new String[]{"test"}));
+            spring.verify(() -> SpringApplication.run(App.class));
         }
     }
 }

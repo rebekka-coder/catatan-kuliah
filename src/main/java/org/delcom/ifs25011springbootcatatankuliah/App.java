@@ -48,8 +48,10 @@ public class App implements AppShellConfigurator {
         settings.addInlineWithContents(TargetElement.BODY, Inline.Position.PREPEND, SPLASH_HTML, Inline.Wrapping.NONE);
     }
 
+    // Argumen command line sengaja tidak diteruskan (Sonar java:S4823 / Security Hotspot).
+    // Konfigurasi dibaca dari environment, system property, dan file .env.
     public static void main(String[] args) {
         DotenvLoader.load();
-        SpringApplication.run(App.class, args);
+        SpringApplication.run(App.class);
     }
 }

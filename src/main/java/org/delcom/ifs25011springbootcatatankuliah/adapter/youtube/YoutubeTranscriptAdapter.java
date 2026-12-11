@@ -31,7 +31,6 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
 
     /** Nama tag yang berisi potongan caption: format klasik (&lt;text&gt;) dan format 3 (&lt;p&gt;). */
     private static final List<String> CUE_TAGS = List.of("text", "p");
-    private static final Pattern TAG = Pattern.compile("<[^>]+>");
     private static final Pattern ENTITY = Pattern.compile("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);");
 
     private final HttpClient httpClient;
@@ -216,8 +215,7 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
         }
         StringBuilder sb = new StringBuilder();
         for (String cue : extractCues(xml)) {
-            String text = TAG.matcher(cue).replaceAll("");
-            text = unescape(unescape(text)).replaceAll("\\s+", " ").trim();
+            String text = collapseWhitespace(unescape(unescape(stripTags(cue))));
             if (!text.isEmpty()) {
                 if (sb.length() > 0) {
                     sb.append(' ');
@@ -226,6 +224,41 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
             }
         }
         return sb.toString();
+    }
+
+    /** Membuang potongan {@code <...>} tanpa regex (aman dari ReDoS). Tag kosong {@code <>} dibiarkan. */
+    static String stripTags(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        int i = 0;
+        while (i < text.length()) {
+            int close = text.charAt(i) == '<' ? text.indexOf('>', i + 1) : -1;
+            if (close > i + 1) {
+                i = close + 1;
+            } else {
+                out.append(text.charAt(i));
+                i++;
+            }
+        }
+        return out.toString();
+    }
+
+    /** Menyatukan spasi/tab/baris baru beruntun menjadi satu spasi dan membuang spasi di tepi (tanpa regex). */
+    static String collapseWhitespace(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        boolean pendingSpace = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isWhitespace(c)) {
+                pendingSpace = out.length() > 0;
+            } else {
+                if (pendingSpace) {
+                    out.append(' ');
+                    pendingSpace = false;
+                }
+                out.append(c);
+            }
+        }
+        return out.toString();
     }
 
     /** Isi setiap elemen &lt;text&gt;/&lt;p&gt; (tanpa regex backtracking agar aman dari ReDoS). */
