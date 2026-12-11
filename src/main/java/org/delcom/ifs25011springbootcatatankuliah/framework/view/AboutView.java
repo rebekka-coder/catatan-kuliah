@@ -1,4 +1,4 @@
-package org.delcom.ifs25011springbootcatatankuliah.framework.ui;
+package org.delcom.ifs25011springbootcatatankuliah.framework.view;
 
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.H1;

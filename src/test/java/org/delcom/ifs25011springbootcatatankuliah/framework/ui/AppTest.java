@@ -11,6 +11,7 @@ import org.delcom.ifs25011springbootcatatankuliah.adapter.security.Pbkdf2Passwor
 import org.delcom.ifs25011springbootcatatankuliah.adapter.storage.LocalFileStorage;
 import org.delcom.ifs25011springbootcatatankuliah.domain.model.Role;
 import org.delcom.ifs25011springbootcatatankuliah.domain.port.YoutubeTranscriptPort;
+import org.delcom.ifs25011springbootcatatankuliah.framework.view.AboutView;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AiAssistantUseCase;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AuthSession;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AuthUseCase;
@@ -58,6 +59,9 @@ class AppTest {
         LoginView login = new LoginView(auth);
         assertTrue(textOf(login).contains("Masuk"));
         assertTrue(textOf(login).contains("Daftar"));
+
+        AboutView about = new AboutView();
+        assertTrue(textOf(about).contains("Tentang NgeNotes"));
 
         VaadinSessionContext.setCurrentSession(userSession());
         DashboardView dashboard = new DashboardView(notes);
