@@ -40,11 +40,20 @@ public class OpenAiAssistantAdapter implements AiAssistantPort {
             HttpClient httpClient,
             ObjectMapper objectMapper
     ) {
-        this.endpoint = endpoint == null ? "" : endpoint.trim().replaceAll("/+$", "");
+        this.endpoint = endpoint == null ? "" : stripTrailingSlashes(endpoint.trim());
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.model = model == null || model.isBlank() ? "gpt-4o-mini" : model.trim();
         this.httpClient = httpClient;
         this.objectMapper = objectMapper;
+    }
+
+    /** Membuang "/" di akhir URL tanpa regex (menghindari Security Hotspot ReDoS). */
+    static String stripTrailingSlashes(String value) {
+        int end = value.length();
+        while (end > 0 && value.charAt(end - 1) == '/') {
+            end--;
+        }
+        return value.substring(0, end);
     }
 
     @Override

@@ -125,7 +125,8 @@
                         </goals>
                         <configuration>
                             <excludes>
-                                <exclude>**/framework/ui/**</exclude>
+                                <exclude>**/framework/view/**</exclude>
+                                <exclude>**/framework/auth/**</exclude>
                             </excludes>
                         </configuration>
                     </execution>
@@ -137,7 +138,8 @@
                         </goals>
                         <configuration>
                             <excludes>
-                                <exclude>**/framework/ui/**</exclude>
+                                <exclude>**/framework/view/**</exclude>
+                                <exclude>**/framework/auth/**</exclude>
                             </excludes>
                             <rules>
                                 <rule>

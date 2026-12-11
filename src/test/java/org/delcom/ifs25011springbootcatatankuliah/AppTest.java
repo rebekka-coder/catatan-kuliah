@@ -1,5 +1,7 @@
 package org.delcom.ifs25011springbootcatatankuliah;
 
+import com.vaadin.flow.component.page.Inline;
+import com.vaadin.flow.component.page.TargetElement;
 import com.vaadin.flow.server.AppShellSettings;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -17,6 +19,11 @@ class AppTest {
         AppShellSettings settings = mock(AppShellSettings.class);
         app.configurePage(settings);
         verify(settings).addFavIcon("icon", "ngenotes-icon.png", "192x192");
+        verify(settings).addMetaTag("description", App.META_DESCRIPTION);
+        verify(settings).addInlineWithContents(Inline.Position.PREPEND, App.LANG_SCRIPT, Inline.Wrapping.JAVASCRIPT);
+        verify(settings).addInlineWithContents(Inline.Position.APPEND, App.SPLASH_CSS, Inline.Wrapping.STYLESHEET);
+        verify(settings).addInlineWithContents(
+                TargetElement.BODY, Inline.Position.PREPEND, App.SPLASH_HTML, Inline.Wrapping.NONE);
 
         try (MockedStatic<DotenvLoader> dotenv = mockStatic(DotenvLoader.class);
              MockedStatic<SpringApplication> spring = mockStatic(SpringApplication.class)) {

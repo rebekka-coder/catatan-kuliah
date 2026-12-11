@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,10 +29,8 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
     private static final String NO_CAPTION_MESSAGE =
             "Video ini tidak menyediakan subtitle/transkrip yang bisa diambil otomatis. Tempel transkrip secara manual.";
 
-    private static final Pattern BASE_URL = Pattern.compile("\"baseUrl\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
-    private static final Pattern LANGUAGE = Pattern.compile("\"languageCode\"\\s*:\\s*\"([^\"]*)\"");
-    private static final Pattern ASR = Pattern.compile("\"kind\"\\s*:\\s*\"asr\"");
-    private static final Pattern CUE = Pattern.compile("<(text|p)\\b[^>]*>(.*?)</\\1>", Pattern.DOTALL);
+    /** Nama tag yang berisi potongan caption: format klasik (&lt;text&gt;) dan format 3 (&lt;p&gt;). */
+    private static final List<String> CUE_TAGS = List.of("text", "p");
     private static final Pattern TAG = Pattern.compile("<[^>]+>");
     private static final Pattern ENTITY = Pattern.compile("&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);");
 
@@ -149,14 +148,57 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
     }
 
     private static Optional<Track> toTrack(String json) {
-        Matcher url = BASE_URL.matcher(json);
-        if (!url.find()) {
+        String rawUrl = jsonStringValue(json, "baseUrl");
+        if (rawUrl == null) {
             return Optional.empty();
         }
-        Matcher lang = LANGUAGE.matcher(json);
-        String language = lang.find() ? lang.group(1) : "";
-        String baseUrl = url.group(1).replace("\\u0026", "&").replace("\\/", "/").replace("\\\"", "\"");
-        return Optional.of(new Track(baseUrl, language, ASR.matcher(json).find()));
+        String language = Objects.requireNonNullElse(jsonStringValue(json, "languageCode"), "");
+        String baseUrl = rawUrl.replace("\\u0026", "&").replace("\\/", "/").replace("\\\"", "\"");
+        return Optional.of(new Track(baseUrl, language, "asr".equals(jsonStringValue(json, "kind"))));
+    }
+
+    /**
+     * Mengambil nilai string mentah (escape belum di-decode) dari pasangan {@code "key": "value"} pertama.
+     * Ditulis manual tanpa regex agar bebas risiko ReDoS (backtracking berlebih) pada input besar.
+     */
+    static String jsonStringValue(String json, String key) {
+        String marker = "\"" + key + "\"";
+        int from = json.indexOf(marker);
+        while (from >= 0) {
+            int i = skipWhitespace(json, from + marker.length());
+            if (charAt(json, i) == ':') {
+                i = skipWhitespace(json, i + 1);
+                if (charAt(json, i) == '"') {
+                    return readJsonString(json, i + 1);
+                }
+            }
+            from = json.indexOf(marker, from + marker.length());
+        }
+        return null;
+    }
+
+    private static int skipWhitespace(String text, int start) {
+        int i = start;
+        while (i < text.length() && Character.isWhitespace(text.charAt(i))) {
+            i++;
+        }
+        return i;
+    }
+
+    private static char charAt(String text, int index) {
+        return index < text.length() ? text.charAt(index) : '\0';
+    }
+
+    private static String readJsonString(String json, int start) {
+        int i = start;
+        while (i < json.length()) {
+            char c = json.charAt(i);
+            if (c == '"') {
+                return json.substring(start, i);
+            }
+            i += c == '\\' ? 2 : 1;
+        }
+        return null;
     }
 
     static Optional<Track> chooseTrack(List<Track> tracks) {
@@ -173,9 +215,8 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        Matcher cue = CUE.matcher(xml);
-        while (cue.find()) {
-            String text = TAG.matcher(cue.group(2)).replaceAll("");
+        for (String cue : extractCues(xml)) {
+            String text = TAG.matcher(cue).replaceAll("");
             text = unescape(unescape(text)).replaceAll("\\s+", " ").trim();
             if (!text.isEmpty()) {
                 if (sb.length() > 0) {
@@ -185,6 +226,39 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
             }
         }
         return sb.toString();
+    }
+
+    /** Isi setiap elemen &lt;text&gt;/&lt;p&gt; (tanpa regex backtracking agar aman dari ReDoS). */
+    static List<String> extractCues(String xml) {
+        List<String> cues = new ArrayList<>();
+        int i = xml.indexOf('<');
+        while (i >= 0) {
+            String name = cueTagAt(xml, i + 1);
+            int openEnd = name == null ? -1 : xml.indexOf('>', i);
+            String close = "</" + name + ">";
+            int closeIdx = openEnd < 0 ? -1 : xml.indexOf(close, openEnd + 1);
+            if (closeIdx < 0) {
+                i = xml.indexOf('<', i + 1);
+            } else {
+                cues.add(xml.substring(openEnd + 1, closeIdx));
+                i = xml.indexOf('<', closeIdx + close.length());
+            }
+        }
+        return cues;
+    }
+
+    private static String cueTagAt(String xml, int pos) {
+        for (String name : CUE_TAGS) {
+            int end = pos + name.length();
+            if (xml.startsWith(name, pos) && !isWordChar(charAt(xml, end))) {
+                return name;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isWordChar(char c) {
+        return c < 128 && (Character.isLetterOrDigit(c) || c == '_');
     }
 
     static String unescape(String text) {

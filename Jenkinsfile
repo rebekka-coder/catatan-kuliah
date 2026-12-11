@@ -203,33 +203,7 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 30, unit: 'MINUTES') {
-                    script {
-                        // abortPipeline: false supaya kita sempat mencetak alasan kegagalan ke log
-                        def qg = waitForQualityGate abortPipeline: false
-
-                        if (qg.status != 'OK') {
-                            withSonarQubeEnv('SonarQube') {
-                                sh '''
-                                    echo "=== DETAIL QUALITY GATE (diambil dari SonarQube API) ==="
-
-                                    KEY=$(grep '^sonar.projectKey=' sonar-project.properties | cut -d= -f2- | tr -d '\r')
-                                    echo "Server SonarQube : $SONAR_HOST_URL"
-                                    echo "Project key      : $KEY"
-
-                                    echo "--- .scannerwork/report-task.txt ---"
-                                    cat .scannerwork/report-task.txt 2>/dev/null || echo "(report-task.txt tidak ditemukan)"
-
-                                    echo "--- Kondisi Quality Gate (status ERROR = yang gagal) ---"
-                                    curl -s -u "$SONAR_AUTH_TOKEN:" \
-                                        "$SONAR_HOST_URL/api/qualitygates/project_status?projectKey=$KEY" \
-                                        | sed 's/},{/},\n{/g' || true
-                                    echo
-                                    echo "=== AKHIR DETAIL QUALITY GATE ==="
-                                '''
-                            }
-                            error "Pipeline aborted due to quality gate failure: ${qg.status}"
-                        }
-                    }
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }

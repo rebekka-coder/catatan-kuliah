@@ -31,6 +31,8 @@ public class AboutView extends VerticalLayout {
 
         Image logo = new Image("ngenotes-logo.png", "Logo NgeNotes");
         logo.addClassName("ck-login-logo");
+        logo.getElement().setAttribute("width", "480");
+        logo.getElement().setAttribute("height", "438");
 
         H1 heading = new H1("Tentang NgeNotes");
         heading.addClassName("ck-greeting");

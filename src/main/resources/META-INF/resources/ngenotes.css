@@ -587,3 +587,9 @@ vaadin-dialog-overlay::part(overlay) {
         font-size: 1.6rem;
     }
 }
+/* Judul halaman login (h1 untuk aksesibilitas & SEO) */
+.ck-login-heading {
+    font-size: 1.35rem;
+    margin: 0.25rem 0 0;
+    text-align: center;
+}

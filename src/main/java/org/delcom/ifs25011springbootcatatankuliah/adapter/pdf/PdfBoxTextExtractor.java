@@ -36,14 +36,38 @@ public class PdfBoxTextExtractor implements PdfTextExtractor {
         if (raw == null) {
             return "";
         }
-        String text = raw.replace("\r\n", "\n").replace('\r', '\n')
-                .replaceAll("[ \\t\\x0B\\f]+", " ")
-                .replaceAll(" *\n *", "\n")
-                .replaceAll("\n{3,}", "\n\n")
-                .trim();
+        String text = collapseWhitespace(raw.replace("\r\n", "\n").replace('\r', '\n')).trim();
         if (text.length() > MAX_CHARS) {
             text = text.substring(0, MAX_CHARS) + "\n\n[Teks dipotong karena terlalu panjang.]";
         }
         return text;
+    }
+
+    /**
+     * Merapikan spasi tanpa regex (aman dari ReDoS): spasi/tab beruntun jadi satu spasi, spasi di sekitar
+     * baris baru dibuang, dan lebih dari satu baris kosong beruntun diringkas menjadi satu baris kosong.
+     */
+    static String collapseWhitespace(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        int newlines = 0;
+        boolean pendingSpace = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '\n') {
+                newlines++;
+                pendingSpace = false;
+            } else if (c == ' ' || c == '\t' || c == '\u000B' || c == '\f') {
+                pendingSpace = newlines == 0;
+            } else {
+                out.append(newlines > 0 ? (newlines > 1 ? "\n\n" : "\n") : (pendingSpace ? " " : ""));
+                out.append(c);
+                newlines = 0;
+                pendingSpace = false;
+            }
+        }
+        if (newlines > 0) {
+            out.append(newlines > 1 ? "\n\n" : "\n");
+        }
+        return out.toString();
     }
 }
