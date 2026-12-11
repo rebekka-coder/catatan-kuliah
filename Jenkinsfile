@@ -149,10 +149,6 @@ pipeline {
 
             post {
                 always {
-                    archiveArtifacts(
-                        artifacts: 'trivy-results.sarif',
-                        allowEmptyArchive: true
-                    )
                     // failOnError must be false: otherwise Warnings NG can mark the
                     // whole build FAILURE while later stages still run (all green, badge red).
                     // Build failure on HIGH/CRITICAL comes from trivy --exit-code 1 above.
@@ -516,6 +512,13 @@ pipeline {
     // POST ACTIONS
     // ================================================================
     post {
+
+        always {
+            archiveArtifacts(
+                artifacts: 'trivy-results.sarif',
+                allowEmptyArchive: true
+            )
+        }
 
         success {
             echo "=========================================="
