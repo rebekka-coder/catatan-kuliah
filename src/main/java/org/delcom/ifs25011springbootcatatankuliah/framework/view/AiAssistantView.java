@@ -39,6 +39,8 @@ import java.util.concurrent.CompletableFuture;
 @PageTitle("Asisten AI")
 public class AiAssistantView extends Div implements BeforeEnterObserver, Refreshable {
 
+    private static final String STYLE_DISPLAY = "display";
+
     private final LectureNoteUseCase noteUseCase;
     private final AiAssistantUseCase aiUseCase;
 
@@ -69,7 +71,7 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
         hint.addClassName("ck-subtitle");
 
         Main main = new Main(new Div(heading, hint), buildControls(), buildPreview());
-        main.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "18px");
+        main.getStyle().set(STYLE_DISPLAY, "flex").set("flex-direction", "column").set("gap", "18px");
         add(main);
     }
 
@@ -116,7 +118,7 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
     }
 
     private static void styleFlexColumn(Div box, String gap) {
-        box.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", gap);
+        box.getStyle().set(STYLE_DISPLAY, "flex").set("flex-direction", "column").set("gap", gap);
     }
 
     private Div buildPreview() {
@@ -132,7 +134,7 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
         discard.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR);
 
         Div buttons = new Div(saveNew, append, discard);
-        buttons.getStyle().set("display", "flex").set("gap", "8px").set("flex-wrap", "wrap");
+        buttons.getStyle().set(STYLE_DISPLAY, "flex").set("gap", "8px").set("flex-wrap", "wrap");
 
         H2 title = new H2("3. Pratinjau hasil AI");
         title.addClassName("ck-section-title");
