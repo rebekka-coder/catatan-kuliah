@@ -234,4 +234,10 @@ class YoutubeTranscriptAdapterTest {
                 "<text>&#999999999;</text><text>a</text>"));
         assertEquals("it's", YoutubeTranscriptAdapter.parseTranscriptXml("<text>it&apos;s</text>"));
     }
+
+    @Test
+    void parseCaptionTracksIgnoresUnterminatedJsonString() {
+        assertTrue(YoutubeTranscriptAdapter.parseCaptionTracks("\"captionTracks\":[{\"baseUrl\":\"abc").isEmpty());
+        assertTrue(YoutubeTranscriptAdapter.parseCaptionTracks("\"captionTracks\":[{\"baseUrl\":\"abc\\").isEmpty());
+    }
 }

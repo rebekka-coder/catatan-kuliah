@@ -237,30 +237,33 @@ public class LectureNoteUseCase {
         if (type == SourceType.NONE) {
             return new SourceData(SourceType.NONE, null, null, null);
         }
+
         if (type == SourceType.YOUTUBE) {
-            return resolveYoutubeSource(input);
+            return youtubeSource(input, type);
         }
+
         // PDF atau IMAGE
         if (hasFile) {
-            return resolveUploadedSource(input, type);
+            return uploadedSource(input, type);
         }
+
         if (existing != null && existing.getSourceType() == type) {
-            return keepExistingSource(input, existing, type);
+            return keptSource(input, existing, type);
         }
+
         throw new DomainException(type == SourceType.PDF
                 ? "Unggah file PDF terlebih dahulu."
                 : "Unggah file gambar JPG/PNG terlebih dahulu.");
     }
 
-    private SourceData resolveYoutubeSource(NoteInput input) {
+    private SourceData youtubeSource(NoteInput input, SourceType type) {
         String videoId = YoutubeLinks.extractVideoId(input.youtubeUrl())
                 .orElseThrow(() -> new DomainException(
                         "URL YouTube tidak valid. Contoh: https://www.youtube.com/watch?v=..."));
-        return new SourceData(SourceType.YOUTUBE, YoutubeLinks.canonicalWatchUrl(videoId),
-                cleanLongText(input.extractedText()), null);
+        return new SourceData(type, YoutubeLinks.canonicalWatchUrl(videoId), cleanLongText(input.extractedText()), null);
     }
 
-    private SourceData resolveUploadedSource(NoteInput input, SourceType type) {
+    private SourceData uploadedSource(NoteInput input, SourceType type) {
         String saved = fileStorage.saveFile("notes", input.fileName(), input.fileContentType(), input.fileBytes());
         if (!matchesType(type, saved)) {
             fileStorage.deleteFile(saved);
@@ -268,22 +271,19 @@ public class LectureNoteUseCase {
                     ? "File yang dipilih bukan dokumen PDF."
                     : "File yang dipilih bukan gambar JPG/PNG.");
         }
-        return new SourceData(type, saved, extractPdfText(input, type, saved), saved);
+        String extracted = null;
+        if (type == SourceType.PDF) {
+            try {
+                extracted = cleanLongText(pdfTextExtractor.extractText(input.fileBytes()));
+            } catch (RuntimeException e) {
+                fileStorage.deleteFile(saved);
+                throw e;
+            }
+        }
+        return new SourceData(type, saved, extracted, saved);
     }
 
-    private String extractPdfText(NoteInput input, SourceType type, String savedPath) {
-        if (type != SourceType.PDF) {
-            return null;
-        }
-        try {
-            return cleanLongText(pdfTextExtractor.extractText(input.fileBytes()));
-        } catch (RuntimeException e) {
-            fileStorage.deleteFile(savedPath);
-            throw e;
-        }
-    }
-
-    private SourceData keepExistingSource(NoteInput input, LectureNote existing, SourceType type) {
+    private SourceData keptSource(NoteInput input, LectureNote existing, SourceType type) {
         String extracted = null;
         if (type == SourceType.PDF) {
             extracted = input.extractedText() != null

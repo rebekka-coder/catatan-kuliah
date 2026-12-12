@@ -127,6 +127,13 @@ public final class NoteCards {
         return card;
     }
 
+    private static String snippetOf(LectureNote note) {
+        if (!note.getContent().isBlank()) {
+            return note.getContent();
+        }
+        return note.hasExtractedContent() ? note.getExtractedContent() : "";
+    }
+
     private static void addSourcePreview(Div card, LectureNote note, Actions actions) {
         switch (note.getSourceType()) {
             case IMAGE -> {
@@ -179,12 +186,5 @@ public final class NoteCards {
         Div row = new Div(detail, ai, edit, delete);
         row.addClassName("ck-note-actions");
         return row;
-    }
-
-    private static String snippetOf(LectureNote note) {
-        if (!note.getContent().isBlank()) {
-            return note.getContent();
-        }
-        return note.hasExtractedContent() ? note.getExtractedContent() : "";
     }
 }

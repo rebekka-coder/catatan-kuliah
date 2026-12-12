@@ -29,7 +29,7 @@ public final class TestPdfs {
         int xref = sb.length();
         sb.append("xref\n0 ").append(objects.length + 1).append("\n0000000000 65535 f \n");
         for (int offset : offsets) {
-            sb.append(String.format("%010d 00000 n ", offset)).append('\n');
+            sb.append(String.format("%010d", offset)).append(" 00000 n \n");
         }
         sb.append("trailer\n<< /Size ").append(objects.length + 1).append(" /Root 1 0 R >>\nstartxref\n")
                 .append(xref).append("\n%%EOF\n");

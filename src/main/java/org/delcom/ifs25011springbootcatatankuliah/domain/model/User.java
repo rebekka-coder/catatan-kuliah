@@ -19,7 +19,7 @@ public class User {
     public User() {
     }
 
-    @SuppressWarnings("java:S107") // Konstruktor penuh sengaja memetakan satu baris tabel users.
+    @SuppressWarnings("java:S107") // konstruktor lengkap untuk pemetaan baris database
     public User(
             Long id,
             String uid,

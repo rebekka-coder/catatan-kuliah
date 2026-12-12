@@ -138,7 +138,7 @@ public class LocalFileStorage implements FileStorage {
         String fromName = null;
         if (filename != null && filename.contains(".")) {
             String ext = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT).trim();
-            fromName = normalizeNameExtension(ext);
+            fromName = normalizeExtension(ext);
         }
 
         String ext = fromMime != null ? fromMime : fromName;
@@ -153,7 +153,7 @@ public class LocalFileStorage implements FileStorage {
                 : "Foto profil harus berupa gambar PNG, JPG, WEBP, atau GIF.");
     }
 
-    private static String normalizeNameExtension(String ext) {
+    private static String normalizeExtension(String ext) {
         if (ext.equals("jpeg")) {
             return "jpg";
         }

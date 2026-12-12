@@ -98,85 +98,57 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
 
     static List<Track> parseCaptionTracks(String html) {
         List<Track> tracks = new ArrayList<>();
-        if (html == null) {
-            return tracks;
-        }
-        int key = html.indexOf("\"captionTracks\":");
-        if (key < 0) {
-            return tracks;
-        }
-        int start = html.indexOf('[', key);
+        int start = findTrackArrayStart(html);
         if (start < 0) {
             return tracks;
         }
 
-        new CaptionScanner(html, tracks).scan(start + 1);
+        int objectDepth = 0;
+        int objectStart = -1;
+        int i = start + 1;
+        while (i < html.length() && !isArrayEnd(html.charAt(i), objectDepth)) {
+            char c = html.charAt(i);
+            if (c == '"') {
+                i = skipString(html, i);
+            } else if (c == '{') {
+                if (objectDepth == 0) {
+                    objectStart = i;
+                }
+                objectDepth++;
+            } else if (c == '}') {
+                objectDepth--;
+                if (objectDepth == 0) {
+                    toTrack(html.substring(objectStart, i + 1)).ifPresent(tracks::add);
+                    objectStart = -1;
+                }
+            }
+            i++;
+        }
         return tracks;
     }
 
-    /** Penelusur array JSON {@code captionTracks} karakter demi karakter (tanpa regex agar aman dari ReDoS). */
-    private static final class CaptionScanner {
-        private final String html;
-        private final List<Track> tracks;
-        private boolean inString;
-        private boolean escaped;
-        private int objectDepth;
-        private int objectStart = -1;
-
-        CaptionScanner(String html, List<Track> tracks) {
-            this.html = html;
-            this.tracks = tracks;
+    private static int findTrackArrayStart(String html) {
+        if (html == null) {
+            return -1;
         }
-
-        void scan(int from) {
-            for (int i = from; i < html.length(); i++) {
-                if (!consume(i)) {
-                    return;
-                }
-            }
+        int key = html.indexOf("\"captionTracks\":");
+        if (key < 0) {
+            return -1;
         }
+        return html.indexOf('[', key);
+    }
 
-        /** Mengembalikan false saat penutup array {@code ]} tercapai. */
-        private boolean consume(int i) {
-            char c = html.charAt(i);
-            if (inString) {
-                consumeInString(c);
-            } else if (c == '"') {
-                inString = true;
-            } else if (c == '{') {
-                openObject(i);
-            } else if (c == '}') {
-                closeObject(i);
-            } else if (c == ']' && objectDepth == 0) {
-                return false;
-            }
-            return true;
-        }
+    private static boolean isArrayEnd(char c, int objectDepth) {
+        return c == ']' && objectDepth == 0;
+    }
 
-        private void consumeInString(char c) {
-            if (escaped) {
-                escaped = false;
-            } else if (c == '\\') {
-                escaped = true;
-            } else if (c == '"') {
-                inString = false;
-            }
+    /** Mengembalikan indeks tanda kutip penutup string JSON (atau panjang teks jika string tidak ditutup). */
+    private static int skipString(String text, int openingQuote) {
+        int i = openingQuote + 1;
+        while (i < text.length() && text.charAt(i) != '"') {
+            i += text.charAt(i) == '\\' ? 2 : 1;
         }
-
-        private void openObject(int i) {
-            if (objectDepth == 0) {
-                objectStart = i;
-            }
-            objectDepth++;
-        }
-
-        private void closeObject(int i) {
-            objectDepth--;
-            if (objectDepth == 0) {
-                toTrack(html.substring(objectStart, i + 1)).ifPresent(tracks::add);
-                objectStart = -1;
-            }
-        }
+        return Math.min(i, text.length());
     }
 
     private static Optional<Track> toTrack(String json) {

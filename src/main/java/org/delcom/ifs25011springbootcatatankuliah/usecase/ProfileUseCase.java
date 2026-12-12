@@ -47,52 +47,40 @@ public class ProfileUseCase {
         User user = getProfile(actor.userId());
 
         String cleanFullName = fullName != null ? fullName.trim() : "";
-        String cleanUsername = normalizeIdentifier(username);
-        String cleanEmail = normalizeIdentifier(email);
+        String cleanUsername = username != null ? username.trim().toLowerCase() : "";
+        String cleanEmail = email != null ? email.trim().toLowerCase() : "";
 
-        validateRequiredFields(cleanFullName, cleanUsername, cleanEmail);
-        ensureIdentityAvailable(user, cleanUsername, cleanEmail);
+        if (cleanFullName.isEmpty()) {
+            throw new DomainException("Nama lengkap wajib diisi.");
+        }
+        if (cleanUsername.isEmpty()) {
+            throw new DomainException("Username wajib diisi.");
+        }
+        if (cleanEmail.isEmpty() || !cleanEmail.contains("@")) {
+            throw new DomainException("Format email tidak valid.");
+        }
+
+        if (!cleanUsername.equalsIgnoreCase(user.getUsername()) && userRepository.existsByUsername(cleanUsername)) {
+            throw new DomainException("Username sudah digunakan pengguna lain.");
+        }
+        if (!cleanEmail.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmail(cleanEmail)) {
+            throw new DomainException("Email sudah digunakan pengguna lain.");
+        }
 
         user.setFullName(cleanFullName);
         user.setUsername(cleanUsername);
         user.setEmail(cleanEmail);
 
-        replaceAvatar(user, avatarBytes, avatarFilename, avatarContentType);
+        if (avatarBytes != null && avatarBytes.length > 0) {
+            replaceAvatar(user, avatarFilename, avatarContentType, avatarBytes);
+        }
 
         user.setUpdatedAt(Instant.now());
         return userRepository.update(user);
     }
 
-    private static String normalizeIdentifier(String value) {
-        return value != null ? value.trim().toLowerCase() : "";
-    }
-
-    private static void validateRequiredFields(String fullName, String username, String email) {
-        if (fullName.isEmpty()) {
-            throw new DomainException("Nama lengkap wajib diisi.");
-        }
-        if (username.isEmpty()) {
-            throw new DomainException("Username wajib diisi.");
-        }
-        if (email.isEmpty() || !email.contains("@")) {
-            throw new DomainException("Format email tidak valid.");
-        }
-    }
-
-    private void ensureIdentityAvailable(User user, String username, String email) {
-        if (!username.equalsIgnoreCase(user.getUsername()) && userRepository.existsByUsername(username)) {
-            throw new DomainException("Username sudah digunakan pengguna lain.");
-        }
-        if (!email.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmail(email)) {
-            throw new DomainException("Email sudah digunakan pengguna lain.");
-        }
-    }
-
-    private void replaceAvatar(User user, byte[] avatarBytes, String avatarFilename, String avatarContentType) {
-        if (avatarBytes == null || avatarBytes.length == 0) {
-            return;
-        }
-        String newAvatarPath = fileStorage.saveFile("avatars", avatarFilename, avatarContentType, avatarBytes);
+    private void replaceAvatar(User user, String filename, String contentType, byte[] bytes) {
+        String newAvatarPath = fileStorage.saveFile("avatars", filename, contentType, bytes);
         String oldAvatarPath = user.getAvatarPath();
         user.setAvatarPath(newAvatarPath);
         if (oldAvatarPath != null && !oldAvatarPath.isBlank()) {

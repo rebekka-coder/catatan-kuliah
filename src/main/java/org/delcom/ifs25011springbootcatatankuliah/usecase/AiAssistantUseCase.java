@@ -32,17 +32,16 @@ public class AiAssistantUseCase {
      * Membuat pratinjau hasil AI untuk satu catatan. Tidak menyimpan apa pun ke database.
      */
     public AiPreviewResult generateForNote(AuthSession actor, Long noteId, AiAssistMode mode) {
-        LectureNote note = loadAnalyzableNote(actor, noteId);
+        LectureNote note = loadOwnedNote(actor, noteId);
         AiAssistMode safeMode = mode != null ? mode : AiAssistMode.SUMMARY_TOPICS;
 
         byte[] imageBytes = null;
         String imageMime = null;
         if (note.getSourceType() == SourceType.IMAGE) {
             imageBytes = readImage(note);
-            imageMime = imageMimeOf(note);
+            imageMime = note.getSourcePathOrUrl().toLowerCase(Locale.ROOT).endsWith(".png") ? "image/png" : "image/jpeg";
         }
-
-        requireMaterial(note, imageBytes != null && imageBytes.length > 0);
+        requireMaterial(note, imageBytes);
 
         AiRequest request = new AiRequest(
                 note.getCourseName(),
@@ -60,10 +59,14 @@ public class AiAssistantUseCase {
             throw new DomainException("AI tidak mengembalikan hasil. Silakan coba lagi.");
         }
 
-        return new AiPreviewResult(note.getId(), safeMode, previewTitle(safeMode, note), result.trim());
+        String title = safeMode.getShortLabel() + ": " + note.getTitle();
+        if (title.length() > 255) {
+            title = title.substring(0, 255);
+        }
+        return new AiPreviewResult(note.getId(), safeMode, title, result.trim());
     }
 
-    private LectureNote loadAnalyzableNote(AuthSession actor, Long noteId) {
+    private LectureNote loadOwnedNote(AuthSession actor, Long noteId) {
         if (actor == null || actor.userId() == null) {
             throw new DomainException("Silakan login terlebih dahulu.");
         }
@@ -89,12 +92,9 @@ public class AiAssistantUseCase {
         }
     }
 
-    private static String imageMimeOf(LectureNote note) {
-        return note.getSourcePathOrUrl().toLowerCase(Locale.ROOT).endsWith(".png") ? "image/png" : "image/jpeg";
-    }
-
-    private static void requireMaterial(LectureNote note, boolean hasImage) {
+    private void requireMaterial(LectureNote note, byte[] imageBytes) {
         boolean hasText = !note.getContent().isBlank() || note.hasExtractedContent();
+        boolean hasImage = imageBytes != null && imageBytes.length > 0;
         if (hasText || hasImage) {
             return;
         }
@@ -104,10 +104,5 @@ public class AiAssistantUseCase {
         }
         throw new DomainException(
                 "Catatan ini belum punya materi untuk dianalisis. Tambahkan isi catatan, PDF, gambar, atau transkrip.");
-    }
-
-    private static String previewTitle(AiAssistMode mode, LectureNote note) {
-        String title = mode.getShortLabel() + ": " + note.getTitle();
-        return title.length() > 255 ? title.substring(0, 255) : title;
     }
 }
