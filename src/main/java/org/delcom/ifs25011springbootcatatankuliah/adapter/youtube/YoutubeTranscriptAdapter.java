@@ -98,6 +98,9 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
 
     static List<Track> parseCaptionTracks(String html) {
         List<Track> tracks = new ArrayList<>();
+        if (html == null) {
+            return tracks;
+        }
         int start = findTrackArrayStart(html);
         if (start < 0) {
             return tracks;
@@ -128,9 +131,6 @@ public class YoutubeTranscriptAdapter implements YoutubeTranscriptPort {
     }
 
     private static int findTrackArrayStart(String html) {
-        if (html == null) {
-            return -1;
-        }
         int key = html.indexOf("\"captionTracks\":");
         if (key < 0) {
             return -1;
