@@ -6,7 +6,7 @@ html {
     --nn-bg: #FFF9F0;
     --nn-card: #FFFFFF;
     --nn-ink: #3B2A3F;
-    --nn-muted: #85708A;
+    --nn-muted: #6E5F72;
     --nn-pink: #FF8FB8;
     --nn-pink-deep: #D6447F;
     --nn-pink-soft: #FFD6E7;
@@ -568,7 +568,7 @@ vaadin-app-layout::part(navbar) {
 
 .ck-login-sub {
     text-align: center;
-    color: var(--nn-muted);
+    color: #5f5163;
     margin: 0;
 }
 
