@@ -6,6 +6,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.notification.NotificationVariant;
@@ -112,7 +113,7 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
             }
         });
 
-        add(
+        Main main = new Main(
                 heading,
                 avatarPreview,
                 fullNameField,
@@ -126,6 +127,8 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
                 newPwd,
                 changePwdBtn
         );
+        main.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "12px");
+        add(main);
     }
 
     @Override

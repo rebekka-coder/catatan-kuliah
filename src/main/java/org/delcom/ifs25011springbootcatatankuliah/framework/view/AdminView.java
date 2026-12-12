@@ -6,6 +6,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.value.ValueChangeMode;
@@ -78,7 +79,9 @@ public class AdminView extends Div implements BeforeEnterObserver {
         H2 notesTitle = new H2("Seluruh Catatan Pengguna");
         notesTitle.addClassName("ck-section-title");
 
-        add(new Div(heading, hint), usersTitle, usersGrid, notesTitle, toolbar, notesGrid);
+        Main main = new Main(new Div(heading, hint), usersTitle, usersGrid, notesTitle, toolbar, notesGrid);
+        main.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "18px");
+        add(main);
     }
 
     @Override

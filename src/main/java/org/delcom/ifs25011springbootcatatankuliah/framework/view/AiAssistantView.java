@@ -8,6 +8,7 @@ import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -67,7 +68,9 @@ public class AiAssistantView extends Div implements BeforeEnterObserver, Refresh
                         + "tidak ada catatan yang berubah sebelum kamu menyetujuinya.");
         hint.addClassName("ck-subtitle");
 
-        add(new Div(heading, hint), buildControls(), buildPreview());
+        Main main = new Main(new Div(heading, hint), buildControls(), buildPreview());
+        main.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "18px");
+        add(main);
     }
 
     // ------------------------------------------------------------ tampilan

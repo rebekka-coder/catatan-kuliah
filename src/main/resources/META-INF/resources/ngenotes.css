@@ -140,7 +140,7 @@ vaadin-app-layout::part(navbar) {
     font-family: var(--nn-script);
     font-size: 1.25rem;
     margin: 0 8px;
-    color: var(--nn-pink-deep);
+    color: #8f244f;
 }
 
 /* ---------- halaman ---------- */

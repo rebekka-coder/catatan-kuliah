@@ -2,6 +2,7 @@ package org.delcom.ifs25011springbootcatatankuliah.framework.view;
 
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -27,7 +28,9 @@ public class ReviewView extends Div implements BeforeEnterObserver, Refreshable 
 
         panel = new NoteListPanel(noteUseCase, StudyStatus.PERLU_DIULANG,
                 "Tidak ada catatan yang perlu diulang. Kerja bagus!");
-        add(new Div(heading, hint), panel);
+        Main main = new Main(new Div(heading, hint), panel);
+        main.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "18px");
+        add(main);
     }
 
     @Override

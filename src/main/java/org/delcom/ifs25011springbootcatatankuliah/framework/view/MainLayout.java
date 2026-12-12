@@ -8,6 +8,7 @@ import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Header;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -33,9 +34,25 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         DrawerToggle toggle = new DrawerToggle();
         toggle.setAriaLabel("Buka atau tutup menu");
         viewTitle.addClassName("ck-navbar-title");
-        addToNavbar(true, toggle, viewTitle);
+        Header navbar = new Header(toggle, viewTitle);
+        navbar.getStyle().set("display", "flex").set("align-items", "center").set("width", "100%");
+        navbar.getElement().setAttribute("role", "banner");
+        addToNavbar(true, navbar);
 
         addToDrawer(buildSidebar(session));
+    }
+
+    private void ensureMainLandmark() {
+        // Sembunyikan indikator koneksi Vaadin dari accessibility tree (dilaporkan Axe sebagai
+        // konten di luar landmark). Landmark <main> disediakan oleh masing-masing view.
+        getElement().executeJs(
+                "const fix=()=>{"
+                        + "document.querySelectorAll('vaadin-connection-indicator').forEach(e=>{"
+                        + "  e.setAttribute('aria-hidden','true');"
+                        + "});"
+                        + "}; fix(); setTimeout(fix, 200); setTimeout(fix, 1000);"
+                        + "if(!window.__ckA11yObs){window.__ckA11yObs=new MutationObserver(fix);"
+                        + "window.__ckA11yObs.observe(document.body,{childList:true,subtree:true});}");
     }
 
     private Div buildSidebar(AuthSession session) {
@@ -112,5 +129,6 @@ public class MainLayout extends AppLayout implements AfterNavigationObserver {
         Component content = getContent();
         PageTitle title = content != null ? content.getClass().getAnnotation(PageTitle.class) : null;
         viewTitle.setText(title != null ? title.value() : "");
+        ensureMainLandmark();
     }
 }

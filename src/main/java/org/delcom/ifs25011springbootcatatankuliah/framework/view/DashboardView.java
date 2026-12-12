@@ -6,6 +6,7 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -52,13 +53,16 @@ public class DashboardView extends Div implements BeforeEnterObserver, Refreshab
         int firstSpace = fullName.indexOf(' ');
         String firstName = firstSpace < 0 ? fullName : fullName.substring(0, firstSpace);
 
+        Main main = new Main();
+        main.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "22px");
+
         H1 greeting = new H1("Halo, " + firstName + "!");
         greeting.addClassName("ck-greeting");
         Paragraph subtitle = new Paragraph(stats.needReview() > 0
                 ? "Ada " + stats.needReview() + " catatan yang perlu kamu ulang. Yuk, lanjutkan belajar hari ini."
                 : "Tangkap materi dari PDF, gambar, atau video, lalu pahami lebih cepat bersama asisten AI.");
         subtitle.addClassName("ck-subtitle");
-        add(new Div(greeting, subtitle));
+        main.add(new Div(greeting, subtitle));
 
         Div statGrid = new Div(
                 statCard("pink", VaadinIcon.NOTEBOOK, stats.totalNotes(), "Total Catatan"),
@@ -66,7 +70,7 @@ public class DashboardView extends Div implements BeforeEnterObserver, Refreshab
                 statCard("lavender", VaadinIcon.ACADEMY_CAP, stats.courseCount(), "Jumlah Mata Kuliah"),
                 statCard("yellow", VaadinIcon.FILE_TEXT_O, stats.pdfOrVideoCount(), "Materi PDF/Video"));
         statGrid.addClassName("ck-stats");
-        add(statGrid);
+        main.add(statGrid);
 
         if (stats.totalNotes() == 0) {
             Paragraph text = new Paragraph("Belum ada catatan. Mulai dengan menangkap catatan pertamamu.");
@@ -77,7 +81,8 @@ public class DashboardView extends Div implements BeforeEnterObserver, Refreshab
             mascot.addClassName("ck-empty-logo");
             Div empty = new Div(mascot, text, start);
             empty.addClassName("ck-empty");
-            add(empty);
+            main.add(empty);
+            add(main);
             return;
         }
 
@@ -85,10 +90,11 @@ public class DashboardView extends Div implements BeforeEnterObserver, Refreshab
 
         List<LectureNote> review = noteUseCase.listMyNotes(session, null, null, StudyStatus.PERLU_DIULANG);
         if (!review.isEmpty()) {
-            add(section("Fokus Mengulang", review.stream().limit(3).toList(), actions));
+            main.add(section("Fokus Mengulang", review.stream().limit(3).toList(), actions));
         }
         List<LectureNote> recent = noteUseCase.listMyNotes(session, null, null, null);
-        add(section("Catatan Terbaru", recent.stream().limit(6).toList(), actions));
+        main.add(section("Catatan Terbaru", recent.stream().limit(6).toList(), actions));
+        add(main);
     }
 
     private Div section(String heading, List<LectureNote> notes, NoteCards.Actions actions) {

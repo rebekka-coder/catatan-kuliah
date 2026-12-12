@@ -4,6 +4,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -36,7 +37,9 @@ public class NotesView extends Div implements BeforeEnterObserver, Refreshable {
 
         panel = new NoteListPanel(noteUseCase, null,
                 "Tidak ada catatan yang cocok. Coba ubah filter atau tangkap catatan baru.");
-        add(header, panel);
+        Main main = new Main(header, panel);
+        main.getStyle().set("display", "flex").set("flex-direction", "column").set("gap", "18px");
+        add(main);
     }
 
     @Override
