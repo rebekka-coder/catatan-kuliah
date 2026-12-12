@@ -42,10 +42,7 @@ public class CatatanTambahView extends Div implements BeforeEnterObserver {
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        if (!ViewGuards.requireUser(event)) {
-            return;
-        }
-        if (!opened) {
+        if (ViewGuards.requireUser(event) && !opened) {
             opened = true;
             event.getUI().access(this::openForm);
         }

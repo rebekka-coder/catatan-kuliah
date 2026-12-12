@@ -1,7 +1,5 @@
 package org.delcom.ifs25011springbootcatatankuliah.framework.view;
 
-import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.Main;
@@ -52,18 +50,24 @@ public class CatatanEditView extends Div implements BeforeEnterObserver, Refresh
         List<String> ids = event.getLocation().getQueryParameters().getParameters().get("id");
         if (!triedOpen && ids != null && !ids.isEmpty()) {
             triedOpen = true;
-            try {
-                Long id = Long.parseLong(ids.get(0));
-                AuthSession session = VaadinSessionContext.getCurrentSession();
-                if (session != null) {
-                    List<LectureNote> notes = noteUseCase.listMyNotes(session, null, null, null);
-                    notes.stream().filter(n -> n.getId().equals(id)).findFirst()
-                            .ifPresent(note -> NoteFormDialog.open(noteUseCase, note, this::refresh));
-                }
-            } catch (NumberFormatException ignored) {
-                // abaikan id tidak valid
-            }
+            openRequestedNote(ids.get(0));
         }
+    }
+
+    private void openRequestedNote(String rawId) {
+        if (rawId == null || !rawId.matches("\\d+")) {
+            return;
+        }
+        Long id = Long.parseLong(rawId);
+        AuthSession session = VaadinSessionContext.getCurrentSession();
+        if (session == null) {
+            return;
+        }
+        List<LectureNote> notes = noteUseCase.listMyNotes(session, null, null, null);
+        notes.stream()
+                .filter(n -> n.getId().equals(id))
+                .findFirst()
+                .ifPresent(note -> NoteFormDialog.open(noteUseCase, note, this::refresh));
     }
 
     @Override

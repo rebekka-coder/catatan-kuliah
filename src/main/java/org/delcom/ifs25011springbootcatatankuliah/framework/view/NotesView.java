@@ -9,10 +9,11 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouteAlias;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.LectureNoteUseCase;
 
 @Route(value = "notes", layout = MainLayout.class)
-@com.vaadin.flow.router.RouteAlias(value = "catatan", layout = MainLayout.class)
+@RouteAlias(value = "catatan", layout = MainLayout.class)
 @PageTitle("Semua Catatan")
 public class NotesView extends Div implements BeforeEnterObserver, Refreshable {
 

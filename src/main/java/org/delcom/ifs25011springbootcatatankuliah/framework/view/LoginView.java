@@ -19,14 +19,19 @@ import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.router.RouteAlias;
 import org.delcom.ifs25011springbootcatatankuliah.domain.exception.DomainException;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AuthSession;
 import org.delcom.ifs25011springbootcatatankuliah.usecase.AuthUseCase;
 
 @Route("login")
-@com.vaadin.flow.router.RouteAlias("register")
+@RouteAlias("register")
 @PageTitle("Masuk | NgeNotes")
 public class LoginView extends VerticalLayout implements BeforeEnterObserver {
+
+    private static final String LABEL_MASUK = "Masuk";
+    private static final String LABEL_DAFTAR = "Daftar";
+    private static final String ARIA_PRESSED = "aria-pressed";
 
     private final AuthUseCase authUseCase;
 
@@ -51,42 +56,24 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         Paragraph subtitle = new Paragraph("Tangkap materi dari PDF, gambar, dan video YouTube, lalu pahami bersama asisten AI.");
         subtitle.addClassName("ck-login-sub");
 
-        Button loginTabBtn = new Button("Masuk");
-        Button registerTabBtn = new Button("Daftar");
+        Button loginTabBtn = new Button(LABEL_MASUK);
+        Button registerTabBtn = new Button(LABEL_DAFTAR);
         loginTabBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         loginTabBtn.setWidthFull();
         registerTabBtn.setWidthFull();
-        loginTabBtn.getElement().setAttribute("aria-pressed", "true");
-        registerTabBtn.getElement().setAttribute("aria-pressed", "false");
+        loginTabBtn.getElement().setAttribute(ARIA_PRESSED, "true");
+        registerTabBtn.getElement().setAttribute(ARIA_PRESSED, "false");
         registerTabBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
 
         Div tabs = new Div(loginTabBtn, registerTabBtn);
         tabs.getStyle().set("display", "flex").set("gap", "8px").set("width", "100%");
 
         VerticalLayout loginForm = buildLoginForm();
-        VerticalLayout registerForm = buildRegisterForm(loginTabBtn, registerTabBtn);
+        VerticalLayout registerForm = buildRegisterForm(loginTabBtn);
         registerForm.setVisible(false);
 
-        loginTabBtn.addClickListener(e -> {
-            loginForm.setVisible(true);
-            registerForm.setVisible(false);
-            loginTabBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            loginTabBtn.removeThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            registerTabBtn.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            registerTabBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            loginTabBtn.getElement().setAttribute("aria-pressed", "true");
-            registerTabBtn.getElement().setAttribute("aria-pressed", "false");
-        });
-        registerTabBtn.addClickListener(e -> {
-            loginForm.setVisible(false);
-            registerForm.setVisible(true);
-            registerTabBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            registerTabBtn.removeThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            loginTabBtn.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            loginTabBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            registerTabBtn.getElement().setAttribute("aria-pressed", "true");
-            loginTabBtn.getElement().setAttribute("aria-pressed", "false");
-        });
+        loginTabBtn.addClickListener(e -> switchForm(loginTabBtn, registerTabBtn, loginForm, registerForm, true));
+        registerTabBtn.addClickListener(e -> switchForm(loginTabBtn, registerTabBtn, loginForm, registerForm, false));
 
         card.add(title, heading, subtitle, tabs, loginForm, registerForm);
         add(new Main(card));
@@ -100,7 +87,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         setNativeInputId(password, "login-password");
         password.setWidthFull();
 
-        Button loginBtn = new Button("Masuk", e -> {
+        Button loginBtn = new Button(LABEL_MASUK, e -> {
             try {
                 AuthSession session = authUseCase.login(identifier.getValue(), password.getValue());
                 VaadinSessionContext.setCurrentSession(session);
@@ -118,7 +105,7 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
         return layout;
     }
 
-    private VerticalLayout buildRegisterForm(Button loginTabBtn, Button registerTabBtn) {
+    private VerticalLayout buildRegisterForm(Button loginTabBtn) {
         TextField fullName = new TextField("Nama Lengkap");
         fullName.setWidthFull();
         TextField username = new TextField("Username");
@@ -153,14 +140,34 @@ public class LoginView extends VerticalLayout implements BeforeEnterObserver {
             return;
         }
         String path = event.getLocation().getPath();
-        String target = "register".equals(path) ? "Daftar" : "Masuk";
+        String target = "register".equals(path) ? LABEL_DAFTAR : LABEL_MASUK;
         // Klik tombol toggle (yang punya aria-pressed), bukan tombol submit form.
         getElement().executeJs(
                 "const host=this; const target=$0; setTimeout(()=>{"
-                        + "const btns=host.querySelectorAll('button[aria-pressed]');"
+                        + "const btns=host.querySelectorAll('button[' + $1 + ']');"
                         + "for (const b of btns){ if((b.textContent||'').trim()===target){ b.click(); break; } }"
                         + "}, 50);",
-                target);
+                target, ARIA_PRESSED);
+    }
+
+    private static void switchForm(Button loginTabBtn, Button registerTabBtn,
+                                   VerticalLayout loginForm, VerticalLayout registerForm,
+                                   boolean showLogin) {
+        loginForm.setVisible(showLogin);
+        registerForm.setVisible(!showLogin);
+        setTabState(loginTabBtn, showLogin);
+        setTabState(registerTabBtn, !showLogin);
+    }
+
+    private static void setTabState(Button button, boolean active) {
+        if (active) {
+            button.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            button.removeThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        } else {
+            button.removeThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            button.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        }
+        button.getElement().setAttribute(ARIA_PRESSED, String.valueOf(active));
     }
 
     /**
